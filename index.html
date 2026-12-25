@@ -31,7 +31,6 @@
   .hidden{ display:none !important; }
   .screen{ position:fixed; inset:0; display:flex; flex-direction:column; }
 
-  /* 無障礙：鍵盤焦點 */
   button:focus-visible,
   select:focus-visible,
   input:focus-visible,
@@ -41,7 +40,6 @@
     outline-offset:3px;
   }
 
-  /* ---------- 首頁 ---------- */
   #screen-home{ overflow-y:auto; padding:22px 14px 44px; }
   .home{ max-width:1080px; margin:0 auto; width:100%; }
   .home-head{ text-align:center; margin-bottom:22px; }
@@ -85,7 +83,6 @@
   button.on{ background:var(--accent); border-color:#9cc0ff; color:#04101f; font-weight:900; }
   button:disabled{ opacity:.4; cursor:not-allowed; }
 
-  /* 地圖卡片 */
   .maps{ display:grid; grid-template-columns:repeat(auto-fit, minmax(220px,1fr)); gap:10px; }
   .map-card{
     background:var(--panel2); border:2px solid var(--border); padding:9px; cursor:pointer;
@@ -97,7 +94,6 @@
   .map-card .mn{ margin-top:8px; font-size:14px; font-weight:900; }
   .map-card .md{ color:var(--muted); font-size:12px; margin-top:4px; font-weight:700; }
 
-  /* 顏色 */
   .colors{ display:flex; flex-wrap:wrap; gap:10px; }
   .swatch{
     width:56px; height:56px; border:2px solid #2a3d52; cursor:pointer; position:relative;
@@ -115,7 +111,6 @@
   }
   .start-btn:hover{ background:#6ba0ff; border-color:#b6d4f5; }
 
-  /* ---------- 遊戲畫面 ---------- */
   #screen-game{ background:var(--bg); }
   .hud-top{
     display:flex; align-items:center; gap:10px; padding:8px 10px;
@@ -146,21 +141,40 @@
     display:block; image-rendering:pixelated; border:2px solid var(--border);
     background:#16202b; touch-action:none; cursor:crosshair;
   }
+
+  .toast{
+    position:absolute; top:14px; left:50%; transform:translateX(-50%);
+    background:rgba(14,24,34,.96); border:2px solid #ffd93d;
+    color:#fff; padding:11px 18px; font-size:15px; font-weight:900;
+    z-index:20; max-width:92%; text-align:center;
+    box-shadow:0 6px 26px rgba(0,0,0,.7);
+    letter-spacing:1px;
+    pointer-events:none;
+  }
+
   .pause-overlay{
     position:absolute; inset:0; display:flex; flex-direction:column;
     align-items:center; justify-content:center; gap:8px;
-    background:rgba(6,12,18,.82);
+    background:transparent;
+    pointer-events:none;
+    z-index:5;
   }
-  .pause-overlay div{ font-size:28px; letter-spacing:9px; font-weight:900; }
-  .pause-overlay small{ color:var(--muted); font-size:13px; font-weight:700; }
+  .pause-overlay div{
+    font-size:30px; letter-spacing:10px; font-weight:900; color:#fff;
+    text-shadow:0 0 14px rgba(0,0,0,.95), 0 2px 0 #000;
+  }
+  .pause-overlay small{
+    color:#fff; font-size:13px; font-weight:700;
+    text-shadow:0 0 10px rgba(0,0,0,.95), 0 1px 0 #000;
+  }
 
-  /* 城市生產面板 */
   .city-panel{
     position:absolute; left:50%; bottom:14px; transform:translateX(-50%);
-    width:min(360px, 94%);
+    width:min(380px, 94%);
     background:rgba(16,26,36,.97); border:2px solid #3f5f7e;
     padding:13px 14px; display:flex; flex-direction:column; gap:9px;
     box-shadow:0 8px 28px rgba(0,0,0,.6);
+    z-index:6;
   }
   .cp-head{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
   .cp-head span{ font-size:15px; font-weight:900; color:#fff; letter-spacing:1px; }
@@ -174,6 +188,7 @@
   .cp-info b{ color:var(--text); font-size:14px; }
   .cp-info b.gold{ color:#ffd93d; }
   .cp-info b.man{ color:#6ee7b7; }
+  .cp-info b.cycle{ color:#9cc0ff; }
   .cp-produce{
     width:100%; padding:12px; font-size:15px; font-weight:900; letter-spacing:1px;
     background:var(--accent); border:2px solid #9cc0ff; color:#04101f;
@@ -199,7 +214,6 @@
   .actions{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
   .hint-inline{ color:var(--muted); font-size:12px; font-weight:700; }
 
-  /* ---------- 總結 ---------- */
   .overlay{
     position:fixed; inset:0; background:rgba(5,10,16,.88);
     display:flex; align-items:center; justify-content:center; padding:20px; z-index:50;
@@ -226,7 +240,6 @@
 </head>
 <body>
 
-<!-- ================= 首頁 ================= -->
 <div id="screen-home" class="screen">
   <div class="home">
     <header class="home-head">
@@ -278,7 +291,6 @@
   </div>
 </div>
 
-<!-- ================= 遊戲 ================= -->
 <div id="screen-game" class="screen hidden">
   <div class="hud-top">
     <div class="factions" id="factionBar"></div>
@@ -293,7 +305,8 @@
   <div class="stage" id="stage">
     <canvas id="cv" width="768" height="480" aria-label="戰場地圖"></canvas>
 
-    <!-- 城市生產面板 -->
+    <div id="toast" class="toast hidden" role="alert"></div>
+
     <div id="cityPanel" class="city-panel hidden" role="dialog" aria-label="城市生產面板">
       <div class="cp-head">
         <span id="cpTitle">城市</span>
@@ -303,14 +316,15 @@
         <span>金幣 <b id="cpGold" class="gold">0</b></span>
         <span>人力 <b id="cpMan" class="man">0</b></span>
         <span>城市耐久 <b id="cpHp">--</b></span>
+        <span>圓周出兵 <b id="cpCycle" class="cycle">0 / 12</b></span>
       </div>
-      <button id="cpProduce" class="cp-produce" aria-label="生產士兵">生產士兵（20 金 / 15 人力）</button>
-      <label class="cp-auto"><input type="checkbox" id="cpAuto"> 自動生產士兵</label>
+      <button id="cpProduce" class="cp-produce" aria-label="開始圓周出兵">開始圓周出兵（一圈 12 名）</button>
+      <label class="cp-auto"><input type="checkbox" id="cpAuto"> 自動完成本圈出兵</label>
     </div>
 
     <div id="pauseOverlay" class="pause-overlay hidden">
       <div>已暫停</div>
-      <small>按空白鍵或「繼續」恢復</small>
+      <small>可繼續框選與下令 · 空白鍵恢復</small>
     </div>
   </div>
 
@@ -321,12 +335,11 @@
     </div>
     <div class="actions">
       <button id="selectAllBtn" aria-label="全選所有士兵">全選士兵</button>
-      <span class="hint-inline">點擊自己的城市可生產士兵</span>
+      <span class="hint-inline">紅虛線=不可通行 · 城市附近士兵回血×2 · 斜線=入侵領土</span>
     </div>
   </div>
 </div>
 
-<!-- ================= 總結 ================= -->
 <div id="summary" class="overlay hidden" role="dialog" aria-label="遊戲總結">
   <div class="summary-card">
     <h2 id="sumTitle">勝利</h2>
@@ -351,7 +364,10 @@ const COLS = 32, ROWS = 20;
 const W = COLS * TILE, H = ROWS * TILE;
 
 const T_GRASS = 0, T_FOREST = 1, T_WATER = 2, T_MOUNT = 3;
-const DIRS = [[1,0],[-1,0],[0,1],[0,-1]];
+const DIRS8 = [
+  [1,0,1],[-1,0,1],[0,1,1],[0,-1,1],
+  [1,1,Math.SQRT2],[1,-1,Math.SQRT2],[-1,1,Math.SQRT2],[-1,-1,Math.SQRT2]
+];
 
 const RAINBOW = [
   { id:'red',    name:'紅', color:'#ff4d4d', rgb:[255,77,77]  },
@@ -363,7 +379,6 @@ const RAINBOW = [
   { id:'purple', name:'紫', color:'#b46bff', rgb:[180,107,255]}
 ];
 
-/* 城市座標手工設計，保證各陣營出生點完全對稱 */
 const MAPS = [
   {
     id:'outpost', name:'小型前哨', factions:2,
@@ -377,7 +392,7 @@ const MAPS = [
   },
   {
     id:'plain', name:'中型平原', factions:3,
-    desc:'3 陣營 · 12 城市 · 三角對稱',
+    desc:'3 陣營 · 12 城市 · 鏡像對稱',
     symmetry:'mirrorY',
     cities:[
       {x:5,y:8,owner:0},{x:5,y:12,owner:0},{x:9,y:10,owner:0},{x:4,y:10,owner:0},
@@ -410,9 +425,26 @@ const MAPS = [
   }
 ];
 
-const UNIT = { hp:100, atk:14, cd:0.7, range:1.0, speed:2.4, costGold:20, costMan:15 };
-const CITY = { hp:250, turretDmg:10, turretCd:1.1, turretRange:1.8, regen:4, regenDelay:5 };
+const UNIT = {
+  hp:100, atk:14, cd:0.85, range:1.1,
+  speed:1.4, costGold:20, costMan:15
+};
+const CITY = { hp:250, turretDmg:10, turretCd:1.1, turretRange:1.9, regen:4, regenDelay:5 };
 const INCOME = { gold:5, man:4 };
+
+const SPAWN_SLOTS = 12;
+const SPAWN_RADIUS = 0.88;
+const PRODUCE_COOLDOWN = 0.45;
+
+/* 城市防守士兵判定半徑 */
+const CITY_DEFEND_RADIUS = 2.0;
+
+/* 城市附近治療：半徑與每秒恢復量 */
+const CITY_HEAL_RADIUS = 2.2;
+const CITY_HEAL_RATE = 22;
+
+/* 玩家 1 分鐘無動作，機器人可出兵 */
+const WAR_IDLE_LIMIT = 60;
 
 const DIFFS = {
   easy:   { name:'簡單', hp:0.75, atk:0.70, aggro:0.70, desc:'血量 ×0.75 · 攻擊 ×0.70 · 侵略性 ×0.70' },
@@ -448,7 +480,7 @@ function formatTime(sec){
   return (m<10?'0':'')+m+':'+(s<10?'0':'')+s;
 }
 function isWalkable(t){ return t === T_GRASS || t === T_FOREST; }
-function tileCost(t){ return t === T_FOREST ? 1.7 : 1.0; }
+function tileCost(t){ return t === T_FOREST ? 1.8 : 1.0; }
 function inBounds(x, y){ return x >= 0 && y >= 0 && x < COLS && y < ROWS; }
 
 /* =========================================================
@@ -492,7 +524,7 @@ function sfx(name){
 }
 
 /* =========================================================
-   地形生成（對稱、城市固定、保證連通）
+   地形生成
    ========================================================= */
 function floodFill(tiles, sx, sy){
   const reach = new Uint8Array(COLS * ROWS);
@@ -502,7 +534,8 @@ function floodFill(tiles, sx, sy){
     const i = q.pop();
     const x = i % COLS, y = (i / COLS) | 0;
     for (let d = 0; d < 4; d++){
-      const nx = x + DIRS[d][0], ny = y + DIRS[d][1];
+      const nx = x + [[1,0],[-1,0],[0,1],[0,-1]][d][0];
+      const ny = y + [[1,0],[-1,0],[0,1],[0,-1]][d][1];
       if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) continue;
       const ni = ny * COLS + nx;
       if (reach[ni]) continue;
@@ -592,7 +625,7 @@ function applySymmetry(tiles, symmetry, cities){
 
 function generateTerrain(cfg){
   const rand = mulberry32(cfg.seed);
-  const tiles = new Uint8Array(COLS * ROWS); // 預設草地
+  const tiles = new Uint8Array(COLS * ROWS);
 
   const guard = new Uint8Array(COLS * ROWS);
   for (const c of cfg.cities){
@@ -623,7 +656,6 @@ function generateTerrain(cfg){
   place(cfg.mount,  T_MOUNT,  3,  8);
   place(cfg.forest, T_FOREST, 5, 14);
 
-  // 對稱化 + 連通性（迭代以收斂）
   applySymmetry(tiles, cfg.symmetry, cfg.cities);
   for (let i = 0; i < 3; i++){
     const changed = ensureConnectivity(tiles, cfg.cities);
@@ -632,7 +664,6 @@ function generateTerrain(cfg){
   }
   ensureConnectivity(tiles, cfg.cities);
 
-  // 城市格強制草地
   for (const c of cfg.cities) tiles[c.y * COLS + c.x] = T_GRASS;
 
   return tiles;
@@ -651,6 +682,12 @@ function generateMapData(cfg){
    ========================================================= */
 let S = null;
 
+const terrCanvas = document.createElement('canvas');
+terrCanvas.width = W;
+terrCanvas.height = H;
+const terrCtx = terrCanvas.getContext('2d');
+let terrDirty = true;
+
 function snapWalkable(x, y){
   let tx = Math.floor(x), ty = Math.floor(y);
   if (inBounds(tx, ty) && isWalkable(S.tiles[ty * COLS + tx])) return { x: tx + 0.5, y: ty + 0.5 };
@@ -668,7 +705,127 @@ function snapWalkable(x, y){
 }
 
 /* =========================================================
-   A* 尋路
+   領土（Voronoi + 噪聲）與入侵標識
+   ========================================================= */
+function terrNoise(x, y, f){
+  const s = f * 1.37;
+  return Math.sin((x + s) * 0.63) * 0.55
+       + Math.sin((y + s) * 0.71) * 0.45
+       + Math.sin((x * 0.37 + y * 0.53 + s) * 1.9) * 0.35;
+}
+
+function computeTerritory(){
+  if (!S) return;
+  const terr = S.territory;
+  const fCount = S.factions.length;
+  const owned = [];
+  for (let i = 0; i < fCount; i++) owned.push([]);
+  for (const c of S.cities) if (c.owner >= 0) owned[c.owner].push(c);
+
+  const AMP = 1.8;
+  for (let y = 0; y < ROWS; y++){
+    for (let x = 0; x < COLS; x++){
+      const idx = y * COLS + x;
+      const t = S.tiles[idx];
+      if (t === T_WATER || t === T_MOUNT){ terr[idx] = -1; continue; }
+      let best = -1, bd = Infinity;
+      for (let f = 0; f < fCount; f++){
+        const list = owned[f];
+        if (!list.length) continue;
+        let d = Infinity;
+        for (const c of list){
+          const dd = Math.hypot((x + 0.5) - (c.x + 0.5), (y + 0.5) - (c.y + 0.5));
+          if (dd < d) d = dd;
+        }
+        d += terrNoise(x, y, f) * AMP;
+        if (d < bd){ bd = d; best = f; }
+      }
+      terr[idx] = best;
+    }
+  }
+  terrDirty = true;
+}
+
+function redrawTerritory(){
+  terrCtx.clearRect(0, 0, W, H);
+  if (!S) { terrDirty = false; return; }
+
+  /* 1. 基礎領土色 */
+  for (let y = 0; y < ROWS; y++){
+    for (let x = 0; x < COLS; x++){
+      const idx = y * COLS + x;
+      const f = S.territory[idx];
+      if (f < 0) continue;
+      const rgb = S.factions[f].color.rgb;
+      terrCtx.fillStyle = 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',0.30)';
+      terrCtx.fillRect(x * TILE, y * TILE, TILE, TILE);
+    }
+  }
+
+  /* 2. 入侵標識：半透明底色 + 斜線條紋 */
+  for (let y = 0; y < ROWS; y++){
+    for (let x = 0; x < COLS; x++){
+      const idx = y * COLS + x;
+      const inv = S.invasion[idx];
+      if (inv < 0) continue;
+      const px = x * TILE, py = y * TILE;
+      const rgb = S.factions[inv].color.rgb;
+
+      terrCtx.fillStyle = 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',0.42)';
+      terrCtx.fillRect(px, py, TILE, TILE);
+
+      terrCtx.save();
+      terrCtx.beginPath();
+      terrCtx.rect(px, py, TILE, TILE);
+      terrCtx.clip();
+
+      terrCtx.strokeStyle = 'rgba(255,255,255,0.72)';
+      terrCtx.lineWidth = 2;
+      for (let off = -TILE; off < TILE * 2; off += 7){
+        terrCtx.beginPath();
+        terrCtx.moveTo(px + off, py);
+        terrCtx.lineTo(px + off + TILE, py + TILE);
+        terrCtx.stroke();
+      }
+
+      terrCtx.restore();
+    }
+  }
+
+  /* 3. 陣營領土邊界線 */
+  terrCtx.lineWidth = 2;
+  terrCtx.strokeStyle = 'rgba(255,255,255,0.78)';
+  for (let y = 0; y < ROWS; y++){
+    for (let x = 0; x < COLS; x++){
+      const idx = y * COLS + x;
+      const f = S.territory[idx];
+      if (f < 0) continue;
+
+      if (x + 1 < COLS){
+        const fr = S.territory[idx + 1];
+        if (fr >= 0 && fr !== f){
+          terrCtx.beginPath();
+          terrCtx.moveTo((x + 1) * TILE, y * TILE);
+          terrCtx.lineTo((x + 1) * TILE, (y + 1) * TILE);
+          terrCtx.stroke();
+        }
+      }
+      if (y + 1 < ROWS){
+        const fd = S.territory[idx + COLS];
+        if (fd >= 0 && fd !== f){
+          terrCtx.beginPath();
+          terrCtx.moveTo(x * TILE, (y + 1) * TILE);
+          terrCtx.lineTo((x + 1) * TILE, (y + 1) * TILE);
+          terrCtx.stroke();
+        }
+      }
+    }
+  }
+  terrDirty = false;
+}
+
+/* =========================================================
+   A* 尋路（8 方向）
    ========================================================= */
 function findPath(sx, sy, tx, ty){
   if (sx === tx && sy === ty) return null;
@@ -686,7 +843,8 @@ function findPath(sx, sy, tx, ty){
   const closed = new Uint8Array(N);
   const open = [startIdx];
   gScore[startIdx] = 0;
-  fScore[startIdx] = Math.abs(tx - sx) + Math.abs(ty - sy);
+  const h = (dx, dy)=> (dx + dy) + (Math.SQRT2 - 2) * Math.min(dx, dy);
+  fScore[startIdx] = h(Math.abs(tx - sx), Math.abs(ty - sy));
 
   while (open.length){
     let bi = 0;
@@ -707,18 +865,25 @@ function findPath(sx, sy, tx, ty){
     closed[cur] = 1;
     const cx = cur % COLS, cy = (cur / COLS) | 0;
 
-    for (let d = 0; d < 4; d++){
-      const nx = cx + DIRS[d][0], ny = cy + DIRS[d][1];
+    for (let d = 0; d < 8; d++){
+      const dx = DIRS8[d][0], dy = DIRS8[d][1], base = DIRS8[d][2];
+      const nx = cx + dx, ny = cy + dy;
       if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) continue;
       const ni = ny * COLS + nx;
       if (closed[ni]) continue;
       const t = tiles[ni];
       if (!isWalkable(t)) continue;
-      const tentative = gScore[cur] + tileCost(t);
+
+      if (dx !== 0 && dy !== 0){
+        if (!isWalkable(tiles[cy * COLS + nx])) continue;
+        if (!isWalkable(tiles[ny * COLS + cx])) continue;
+      }
+
+      const tentative = gScore[cur] + base * tileCost(t);
       if (tentative < gScore[ni]){
         came[ni] = cur;
         gScore[ni] = tentative;
-        fScore[ni] = tentative + Math.abs(tx - nx) + Math.abs(ty - ny);
+        fScore[ni] = tentative + h(Math.abs(tx - nx), Math.abs(ty - ny));
         if (open.indexOf(ni) === -1) open.push(ni);
       }
     }
@@ -727,21 +892,23 @@ function findPath(sx, sy, tx, ty){
 }
 
 /* =========================================================
-   單位／城市
+   單位生成（圓周順時針）
    ========================================================= */
-function spawnUnit(factionIdx, city){
+function spawnUnitAt(factionIdx, x, y){
   const f = S.factions[factionIdx];
   const isBot = !f.isPlayer;
   const hpMul  = isBot ? S.diff.hp  : 1;
   const atkMul = isBot ? S.diff.atk : 1;
 
+  const baseMaxHp = UNIT.hp * hpMul;
+
   const u = {
     id: S.nextId++,
     faction: factionIdx,
-    x: city.x + 0.5 + (Math.random() - 0.5) * 0.5,
-    y: city.y + 0.5 + (Math.random() - 0.5) * 0.5,
-    hp: UNIT.hp * hpMul,
-    maxHp: UNIT.hp * hpMul,
+    x: x, y: y,
+    hp: baseMaxHp,
+    baseMaxHp: baseMaxHp,
+    maxHp: baseMaxHp,
     atk: UNIT.atk * atkMul,
     cd: Math.random() * 0.4,
     path: null,
@@ -750,11 +917,34 @@ function spawnUnit(factionIdx, city){
     order: null,
     selected: false,
     aiTimer: Math.random() * 1.6,
-    terrTimer: Math.random() * 0.3,
-    hitFlash: 0
+    hitFlash: 0,
+    inHeal: false
   };
   S.units.push(u);
   return u;
+}
+
+function trySpawnAtCity(city, factionIdx){
+  if (!city) return null;
+  for (let k = 0; k < SPAWN_SLOTS; k++){
+    const slot = (city.spawnSlot + k) % SPAWN_SLOTS;
+    const ang = (slot / SPAWN_SLOTS) * Math.PI * 2;
+    const sx = city.x + 0.5 + Math.cos(ang) * SPAWN_RADIUS;
+    const sy = city.y + 0.5 + Math.sin(ang) * SPAWN_RADIUS;
+    const tx = Math.floor(sx), ty = Math.floor(sy);
+    if (!inBounds(tx, ty)) continue;
+    if (!isWalkable(S.tiles[ty * COLS + tx])) continue;
+
+    let occupied = false;
+    for (const u of S.units){
+      if (Math.hypot(u.x - sx, u.y - sy) < 0.6){ occupied = true; break; }
+    }
+    if (occupied) continue;
+
+    city.spawnSlot = (slot + 1) % SPAWN_SLOTS;
+    return spawnUnitAt(factionIdx, sx, sy);
+  }
+  return null;
 }
 
 function setOrder(u, x, y){
@@ -764,15 +954,35 @@ function setOrder(u, x, y){
   u.pathTimer = 0;
 }
 
-function claimTerritory(cx, cy, radius, faction){
-  for (let y = cy - radius; y <= cy + radius; y++){
-    for (let x = cx - radius; x <= cx + radius; x++){
-      if (!inBounds(x, y)) continue;
-      if (Math.hypot(x - cx, y - cy) > radius + 0.2) continue;
-      const i = y * COLS + x;
-      if (isWalkable(S.tiles[i])) S.owner[i] = faction;
-    }
+/* =========================================================
+   戰爭狀態與提示
+   ========================================================= */
+const toastEl = document.getElementById('toast');
+let toastTimer = null;
+
+function showToast(text, duration){
+  if (!toastEl) return;
+  toastEl.textContent = text;
+  toastEl.classList.remove('hidden');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>{
+    toastEl.classList.add('hidden');
+  }, duration || 4500);
+}
+
+function resetIdle(){
+  if (S && !S.warStarted) S.idleTimer = 0;
+}
+
+function startWar(reason){
+  if (!S || S.warStarted) return;
+  S.warStarted = true;
+  if (reason === 'invasion'){
+    showToast('【戰爭開始】你已踏入敵方原有領土，對敵方發起了戰爭！機器人開始出兵！', 5200);
+  } else {
+    showToast('【戰爭開始】玩家 1 分鐘無動作，敵方機器人開始出兵！', 5200);
   }
+  sfx('capture');
 }
 
 /* =========================================================
@@ -789,7 +999,12 @@ function captureCity(c, newOwner){
   c.hp = c.maxHp * 0.5;
   c.turretCd = 2.0;
   c.flash = 0.25;
-  claimTerritory(c.x, c.y, 2, newOwner);
+  c.spawnSlot = 0;
+  c.cycleActive = false;
+  c.cycleSpawned = 0;
+  c.aiCycleCount = 0;
+  c.aiCooldown = 0;
+
   addEffect(c.x + 0.5, c.y + 0.5, 'capture', S.factions[newOwner].color.color);
   if (newOwner === 0){
     S.stats.captured++;
@@ -798,6 +1013,7 @@ function captureCity(c, newOwner){
     S.stats.lost++;
     sfx('lose');
   }
+  computeTerritory();
   checkEnd();
 }
 
@@ -869,21 +1085,48 @@ function updateCities(dt){
 }
 
 /* =========================================================
-   更新：機器人生產
+   更新：機器人生產（週期限制，防止死循環）
    ========================================================= */
 function updateBots(dt){
+  if (!S || !S.warStarted) return;
+
   for (const f of S.factions){
     if (f.isPlayer) continue;
+
+    for (const c of S.cities){
+      if (c.owner !== f.id) continue;
+      if (c.aiCooldown > 0){
+        c.aiCooldown -= dt;
+        if (c.aiCooldown <= 0){
+          let near = 0;
+          for (const u of S.units){
+            if (u.faction !== f.id) continue;
+            if (Math.hypot(u.x - (c.x + 0.5), u.y - (c.y + 0.5)) <= CITY_DEFEND_RADIUS) near++;
+          }
+          if (near <= 6) c.aiCycleCount = 0;
+          else c.aiCooldown = 3.0;
+        }
+      }
+    }
+
     f.aiSpawnCd -= dt;
     if (f.aiSpawnCd <= 0){
-      f.aiSpawnCd = 0.85 / S.diff.aggro;
+      f.aiSpawnCd = 1.6 / S.diff.aggro;
       if (f.gold >= UNIT.costGold && f.manpower >= UNIT.costMan){
-        const owned = S.cities.filter(c => c.owner === f.id);
+        const owned = S.cities.filter(c =>
+          c.owner === f.id &&
+          c.aiCycleCount < SPAWN_SLOTS &&
+          c.aiCooldown <= 0
+        );
         if (owned.length){
-          const best = owned[Math.floor(Math.random() * owned.length)];
-          f.gold -= UNIT.costGold;
-          f.manpower -= UNIT.costMan;
-          spawnUnit(f.id, best);
+          const city = owned[Math.floor(Math.random() * owned.length)];
+          const u = trySpawnAtCity(city, f.id);
+          if (u){
+            f.gold -= UNIT.costGold;
+            f.manpower -= UNIT.costMan;
+            city.aiCycleCount++;
+            if (city.aiCycleCount >= SPAWN_SLOTS) city.aiCooldown = 12.0;
+          }
         }
       }
     }
@@ -894,12 +1137,14 @@ function updateBots(dt){
    更新：機器人指令
    ========================================================= */
 function updateBotOrders(dt){
+  if (!S || !S.warStarted) return;
+
   for (const u of S.units){
     const f = S.factions[u.faction];
     if (f.isPlayer) continue;
     u.aiTimer -= dt;
     if (u.aiTimer <= 0){
-      u.aiTimer = 1.1 + Math.random() * 1.3;
+      u.aiTimer = 1.4 + Math.random() * 1.6;
       botChooseOrder(u);
     }
   }
@@ -930,33 +1175,97 @@ function botChooseOrder(u){
 }
 
 /* =========================================================
-   更新：玩家自動生產
+   更新：玩家圓周出兵
    ========================================================= */
-function updatePlayerProduction(dt){
-  if (!S.autoProduce) return;
-  S.autoTimer -= dt;
-  if (S.autoTimer <= 0){
-    S.autoTimer = 0.25;
-    produce(S.selectedCityId);
-  }
-}
-
-function produce(cityId){
+function startCityCycle(cityId){
   if (!S || !S.running || S.over) return false;
-  const f = S.factions[0];
-  if (f.gold < UNIT.costGold || f.manpower < UNIT.costMan) return false;
+  resetIdle();
 
   let city = S.cities.find(c => c.id === cityId && c.owner === 0);
   if (!city) city = S.cities.find(c => c.owner === 0);
   if (!city) return false;
 
-  f.gold -= UNIT.costGold;
-  f.manpower -= UNIT.costMan;
-  spawnUnit(0, city);
-  S.stats.produced++;
-  addEffect(city.x + 0.5, city.y + 0.5, 'spawn', '#ffffff');
-  sfx('spawn');
+  if (city.cycleActive){
+    sfx('select');
+    return true;
+  }
+
+  const f = S.factions[0];
+  if (f.gold < UNIT.costGold || f.manpower < UNIT.costMan){
+    showToast('金幣或人力不足，無法開始出兵。', 2200);
+    return false;
+  }
+
+  city.cycleActive = true;
+  city.cycleSpawned = 0;
+  city.cycleCooldown = 0;
+  sfx('select');
   return true;
+}
+
+function updatePlayerProduction(dt){
+  if (!S || !S.running || S.over) return;
+  const f = S.factions[0];
+
+  for (const city of S.cities){
+    if (city.owner !== 0 || !city.cycleActive) continue;
+
+    city.cycleCooldown -= dt;
+    if (city.cycleCooldown > 0) continue;
+
+    if (f.gold < UNIT.costGold || f.manpower < UNIT.costMan){
+      city.cycleActive = false;
+      if (S.autoProduce){ S.autoProduce = false; cpAuto.checked = false; }
+      continue;
+    }
+
+    const u = trySpawnAtCity(city, 0);
+    if (!u){
+      city.cycleActive = false;
+      if (S.autoProduce){ S.autoProduce = false; cpAuto.checked = false; }
+      continue;
+    }
+
+    f.gold -= UNIT.costGold;
+    f.manpower -= UNIT.costMan;
+    S.stats.produced++;
+    city.cycleSpawned++;
+    city.cycleCooldown = PRODUCE_COOLDOWN;
+
+    addEffect(city.x + 0.5, city.y + 0.5, 'spawn', '#ffffff');
+    sfx('spawn');
+
+    if (city.cycleSpawned >= SPAWN_SLOTS){
+      city.cycleActive = false;
+      if (S.autoProduce){ S.autoProduce = false; cpAuto.checked = false; }
+    }
+  }
+}
+
+/* =========================================================
+   更新：城市附近治療
+   ========================================================= */
+function updateUnitHealing(u, dt){
+  let inHeal = false;
+  for (const c of S.cities){
+    if (c.owner !== u.faction) continue;
+    const d = Math.hypot(u.x - (c.x + 0.5), u.y - (c.y + 0.5));
+    if (d <= CITY_HEAL_RADIUS){
+      inHeal = true;
+      break;
+    }
+  }
+  u.inHeal = inHeal;
+
+  const targetMax = u.baseMaxHp * (inHeal ? 2 : 1);
+  if (u.maxHp !== targetMax){
+    u.maxHp = targetMax;
+    if (u.hp > u.maxHp) u.hp = u.maxHp;
+  }
+
+  if (inHeal && u.hp < u.maxHp){
+    u.hp = Math.min(u.maxHp, u.hp + CITY_HEAL_RATE * dt);
+  }
 }
 
 /* =========================================================
@@ -1015,12 +1324,14 @@ function updateUnits(dt){
     const u = units[i];
     if (u.hp <= 0) continue;
 
+    /* 城市附近治療：血量上限 ×2，每秒回復，攻擊力不變 */
+    updateUnitHealing(u, dt);
+
     u.cd -= dt;
     u.hitFlash = Math.max(0, u.hitFlash - dt);
     u.pathTimer -= dt;
-    u.terrTimer -= dt;
 
-    /* 敵方單位 */
+    /* 1. 攻擊範圍內的敵方單位（含防守士兵） */
     let target = null, bd = 1e9;
     for (let j = 0; j < units.length; j++){
       const o = units[j];
@@ -1043,38 +1354,63 @@ function updateUnits(dt){
       continue;
     }
 
-    /* 敵方城市 */
+    /* 2. 敵方城市：先清除防守士兵，再攻擊城市 */
     let targetCity = null;
     for (const c of S.cities){
       if (c.owner === u.faction) continue;
       const d = Math.hypot(c.x + 0.5 - u.x, c.y + 0.5 - u.y);
-      if (d <= 1.35){ targetCity = c; break; }
+      if (d <= 1.45){ targetCity = c; break; }
     }
+
     if (targetCity){
-      if (u.cd <= 0){
-        u.cd = UNIT.cd;
-        targetCity.hp -= u.atk;
-        targetCity.lastDamage = S.time;
-        targetCity.flash = 0.14;
-        addEffect(targetCity.x + 0.5, targetCity.y + 0.5, 'hit', '#ffffff');
-        if (u.faction === 0) sfx('cityhit');
-        if (targetCity.hp <= 0) captureCity(targetCity, u.faction);
-      }
-      continue;
-    }
-
-    if (u.order) moveUnit(u, dt);
-
-    if (u.terrTimer <= 0){
-      u.terrTimer = 0.22;
-      const tx = Math.floor(u.x), ty = Math.floor(u.y);
-      if (inBounds(tx, ty)){
-        const idx = ty * COLS + tx;
-        if (isWalkable(S.tiles[idx]) && S.owner[idx] !== u.faction){
-          S.owner[idx] = u.faction;
+      let defTarget = null, defDist = 1e9;
+      for (let j = 0; j < units.length; j++){
+        const o = units[j];
+        if (o.faction !== targetCity.owner || o.hp <= 0) continue;
+        const dToCity = Math.hypot(o.x - (targetCity.x + 0.5), o.y - (targetCity.y + 0.5));
+        if (dToCity <= CITY_DEFEND_RADIUS){
+          const dToU = Math.hypot(o.x - u.x, o.y - u.y);
+          if (dToU < defDist){ defDist = dToU; defTarget = o; }
         }
       }
+
+      if (defTarget){
+        if (defDist <= UNIT.range){
+          if (u.cd <= 0){
+            u.cd = UNIT.cd;
+            defTarget.hp -= u.atk;
+            defTarget.hitFlash = 0.14;
+            addEffect(defTarget.x, defTarget.y, 'hit', '#ffe066');
+            if (u.faction === 0) sfx('hit');
+            if (defTarget.hp <= 0){
+              if (u.faction === 0) S.stats.kills++;
+              addEffect(defTarget.x, defTarget.y, 'death', S.factions[defTarget.faction].color.color);
+            }
+          }
+          continue;
+        } else {
+          if (!u.order ||
+              Math.abs(u.order.x - defTarget.x) > 0.05 ||
+              Math.abs(u.order.y - defTarget.y) > 0.05){
+            setOrder(u, defTarget.x, defTarget.y);
+          }
+        }
+      } else {
+        if (u.cd <= 0){
+          u.cd = UNIT.cd;
+          targetCity.hp -= u.atk;
+          targetCity.lastDamage = S.time;
+          targetCity.flash = 0.14;
+          addEffect(targetCity.x + 0.5, targetCity.y + 0.5, 'hit', '#ffffff');
+          if (u.faction === 0) sfx('cityhit');
+          if (targetCity.hp <= 0) captureCity(targetCity, u.faction);
+        }
+        continue;
+      }
     }
+
+    /* 3. 移動 */
+    if (u.order) moveUnit(u, dt);
   }
 
   for (let i = units.length - 1; i >= 0; i--){
@@ -1090,8 +1426,47 @@ function updateEffects(dt){
   }
 }
 
+/* 更新入侵標識與開戰檢查 */
+function updateInvasionAndWar(){
+  if (!S) return;
+
+  S.invasion.fill(-1);
+
+  for (const u of S.units){
+    if (u.hp <= 0) continue;
+    const tx = Math.floor(u.x), ty = Math.floor(u.y);
+    if (!inBounds(tx, ty)) continue;
+    const idx = ty * COLS + tx;
+
+    if (!S.warStarted && u.faction === 0 && S.initialTerritory[idx] > 0){
+      startWar('invasion');
+    }
+
+    const terrOwner = S.territory[idx];
+    if (terrOwner >= 0 && terrOwner !== u.faction){
+      S.invasion[idx] = u.faction;
+    }
+  }
+
+  let changed = false;
+  for (let i = 0; i < S.invasion.length; i++){
+    if (S.invasion[i] !== S.invasionPrev[i]){ changed = true; break; }
+  }
+  if (changed){
+    S.invasionPrev.set(S.invasion);
+    terrDirty = true;
+  }
+}
+
 function update(dt){
   S.time += dt;
+
+  if (!S.warStarted){
+    S.idleTimer += dt;
+    if (S.idleTimer >= WAR_IDLE_LIMIT){
+      startWar('idle');
+    }
+  }
 
   if (S.limit && S.time >= S.limit){
     S.time = S.limit;
@@ -1105,13 +1480,14 @@ function update(dt){
   updateBotOrders(dt);
   updatePlayerProduction(dt);
   updateUnits(dt);
+  updateInvasionAndWar();
   updateEffects(dt);
 
   if (!S.over) checkEnd();
 }
 
 /* =========================================================
-   渲染（圓形城市 / 圓形士兵）
+   渲染
    ========================================================= */
 const cv = document.getElementById('cv');
 const ctx = cv.getContext('2d');
@@ -1126,55 +1502,75 @@ function drawTerrain(){
       const h = ((x * 73856093) ^ (y * 19349663)) & 0xff;
 
       if (t === T_WATER){
-        ctx.fillStyle = (h & 1) ? '#2b5d8f' : '#31699d';
+        ctx.fillStyle = (h & 1) ? '#3d8fd6' : '#4a9be0';
         ctx.fillRect(px, py, TILE, TILE);
-        ctx.fillStyle = '#4b87b9';
-        ctx.fillRect(px + 4 + (h % 9), py + 7 + (h % 8), 6, 2);
+        ctx.fillStyle = '#b8e0ff';
+        ctx.fillRect(px + 4, py + 6 + (h % 6), 8, 2);
+        ctx.fillRect(px + 10, py + 14 + (h % 5), 7, 2);
       } else if (t === T_MOUNT){
-        ctx.fillStyle = (h & 1) ? '#585868' : '#62627a';
+        ctx.fillStyle = (h & 1) ? '#8f8fa6' : '#9a9ab2';
         ctx.fillRect(px, py, TILE, TILE);
-        ctx.fillStyle = '#7d7d93';
-        ctx.fillRect(px + 6, py + 6, 10, 4);
-        ctx.fillRect(px + 8, py + 3, 6, 3);
+        ctx.fillStyle = '#e6e6f5';
+        ctx.beginPath();
+        ctx.moveTo(px + 12, py + 4);
+        ctx.lineTo(px + 20, py + 20);
+        ctx.lineTo(px + 4, py + 20);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#6b6b80';
+        ctx.beginPath();
+        ctx.moveTo(px + 12, py + 12);
+        ctx.lineTo(px + 17, py + 20);
+        ctx.lineTo(px + 7, py + 20);
+        ctx.closePath();
+        ctx.fill();
       } else if (t === T_FOREST){
-        ctx.fillStyle = (h & 1) ? '#27492f' : '#2d5335';
+        ctx.fillStyle = (h & 1) ? '#3f7a4a' : '#458553';
         ctx.fillRect(px, py, TILE, TILE);
-        ctx.fillStyle = '#3d6b45';
-        ctx.fillRect(px + 8, py + 5, 8, 10);
-        ctx.fillStyle = '#1f3a26';
-        ctx.fillRect(px + 10, py + 15, 4, 4);
+        ctx.fillStyle = '#2d5a38';
+        ctx.fillRect(px + 9, py + 6, 7, 10);
+        ctx.fillStyle = '#5fa86e';
+        ctx.fillRect(px + 11, py + 8, 3, 4);
       } else {
-        ctx.fillStyle = (h & 1) ? '#3e6b40' : '#426f44';
+        ctx.fillStyle = (h & 1) ? '#5f9c62' : '#66a569';
         ctx.fillRect(px, py, TILE, TILE);
         if (h % 5 === 0){
-          ctx.fillStyle = '#4d7f50';
+          ctx.fillStyle = '#7ab87d';
           ctx.fillRect(px + (h % 13), py + (h % 15), 2, 2);
         }
       }
-
-      const ow = S.owner[idx];
-      if (ow >= 0){
-        const rgb = S.factions[ow].color.rgb;
-        ctx.fillStyle = 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',0.26)';
-        ctx.fillRect(px, py, TILE, TILE);
-      }
     }
   }
+}
+
+/* 不可通行地形（山、水）的紅色虛線邊框 */
+function drawImpassableBorders(){
+  ctx.save();
+  ctx.strokeStyle = '#ff4d4d';
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([4, 3]);
+  for (let y = 0; y < ROWS; y++){
+    for (let x = 0; x < COLS; x++){
+      const t = S.tiles[y * COLS + x];
+      if (t !== T_WATER && t !== T_MOUNT) continue;
+      const px = x * TILE, py = y * TILE;
+      ctx.strokeRect(px + 0.75, py + 0.75, TILE - 1.5, TILE - 1.5);
+    }
+  }
+  ctx.restore();
 }
 
 function drawCity(c){
   const px = (c.x + 0.5) * TILE;
   const py = (c.y + 0.5) * TILE;
   const col = c.owner >= 0 ? S.factions[c.owner].color.color : '#9aa4b2';
-  const R = 10;
+  const R = 11;
 
-  // 陰影
   ctx.beginPath();
   ctx.arc(px, py + 2, R + 1, 0, Math.PI * 2);
   ctx.fillStyle = 'rgba(0,0,0,0.30)';
   ctx.fill();
 
-  // 外圈
   ctx.beginPath();
   ctx.arc(px, py, R, 0, Math.PI * 2);
   ctx.fillStyle = shade(col, -0.15);
@@ -1183,19 +1579,16 @@ function drawCity(c){
   ctx.strokeStyle = col;
   ctx.stroke();
 
-  // 內圈
   ctx.beginPath();
   ctx.arc(px, py, R - 4, 0, Math.PI * 2);
   ctx.fillStyle = shade(col, 0.30);
   ctx.fill();
 
-  // 中心
   ctx.beginPath();
-  ctx.arc(px, py, 2.6, 0, Math.PI * 2);
+  ctx.arc(px, py, 3, 0, Math.PI * 2);
   ctx.fillStyle = '#ffffff';
   ctx.fill();
 
-  // 選中城市光環
   if (c.id === S.selectedCityId && c.owner === 0){
     const pulse = 0.5 + 0.5 * Math.sin(S.time * 5);
     ctx.beginPath();
@@ -1205,8 +1598,7 @@ function drawCity(c){
     ctx.stroke();
   }
 
-  // 血條
-  const bw = 24, bh = 4;
+  const bw = 26, bh = 4;
   const bx = px - bw / 2, by = py + R + 3;
   ctx.fillStyle = 'rgba(0,0,0,0.65)';
   ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
@@ -1215,7 +1607,13 @@ function drawCity(c){
   ctx.fillStyle = col;
   ctx.fillRect(bx, by, bw * clamp(c.hp / c.maxHp, 0, 1), bh);
 
-  // 受擊閃白
+  if (c.owner === 0 && c.cycleActive){
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 10px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(c.cycleSpawned + '/' + SPAWN_SLOTS, px, py + R + 17);
+  }
+
   if (c.flash > 0){
     ctx.beginPath();
     ctx.arc(px, py, R, 0, Math.PI * 2);
@@ -1228,30 +1626,35 @@ function drawUnit(u){
   const px = u.x * TILE;
   const py = u.y * TILE;
   const col = S.factions[u.faction].color.color;
-  const R = 4.6;
+  const R = 7;
 
-  // 陰影
   ctx.beginPath();
-  ctx.arc(px, py + 1.5, R, 0, Math.PI * 2);
+  ctx.arc(px, py + 2, R, 0, Math.PI * 2);
   ctx.fillStyle = 'rgba(0,0,0,0.32)';
   ctx.fill();
 
-  // 主體
   ctx.beginPath();
   ctx.arc(px, py, R, 0, Math.PI * 2);
   ctx.fillStyle = col;
   ctx.fill();
-  ctx.lineWidth = 1.5;
+  ctx.lineWidth = 2;
   ctx.strokeStyle = shade(col, -0.40);
   ctx.stroke();
 
-  // 高光
   ctx.beginPath();
-  ctx.arc(px - 1.5, py - 1.5, 1.4, 0, Math.PI * 2);
+  ctx.arc(px - 2, py - 2, 2.1, 0, Math.PI * 2);
   ctx.fillStyle = 'rgba(255,255,255,0.78)';
   ctx.fill();
 
-  // 受擊閃白
+  /* 治療中標記：淺綠色光環 */
+  if (u.inHeal){
+    ctx.beginPath();
+    ctx.arc(px, py, R + 2.2, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(110,231,183,0.85)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
   if (u.hitFlash > 0){
     ctx.beginPath();
     ctx.arc(px, py, R, 0, Math.PI * 2);
@@ -1259,22 +1662,20 @@ function drawUnit(u){
     ctx.fill();
   }
 
-  // 選中
   if (u.selected){
     ctx.beginPath();
-    ctx.arc(px, py, R + 3.2, 0, Math.PI * 2);
+    ctx.arc(px, py, R + 4.5, 0, Math.PI * 2);
     ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2.5;
     ctx.stroke();
   }
 
-  // 血條
   if (u.hp < u.maxHp){
-    const bw = 10;
+    const bw = 14;
     ctx.fillStyle = 'rgba(0,0,0,0.65)';
-    ctx.fillRect(px - 5, py - 11, bw, 3);
-    ctx.fillStyle = col;
-    ctx.fillRect(px - 5, py - 11, bw * clamp(u.hp / u.maxHp, 0, 1), 3);
+    ctx.fillRect(px - 7, py - 15, bw, 4);
+    ctx.fillStyle = u.inHeal ? '#6ee7b7' : col;
+    ctx.fillRect(px - 7, py - 15, bw * clamp(u.hp / u.maxHp, 0, 1), 4);
   }
 }
 
@@ -1322,6 +1723,12 @@ function render(){
 
   drawTerrain();
 
+  if (terrDirty) redrawTerritory();
+  ctx.drawImage(terrCanvas, 0, 0);
+
+  /* 不可通行地形紅色虛線邊框繪製在領土之上 */
+  drawImpassableBorders();
+
   for (const c of S.cities) drawCity(c);
   drawEffects();
   for (const u of S.units) drawUnit(u);
@@ -1340,7 +1747,7 @@ function render(){
 }
 
 /* =========================================================
-   輸入
+   輸入（暫停時仍可操作）
    ========================================================= */
 let drag = null;
 
@@ -1356,25 +1763,23 @@ function handleClick(wx, wy, shift){
   const sx = Math.floor(wx), sy = Math.floor(wy);
   if (!inBounds(sx, sy)) return;
 
-  /* 1. 城市（圓形判定） */
+  resetIdle();
+
   for (const c of S.cities){
     const d = Math.hypot(c.x + 0.5 - wx, c.y + 0.5 - wy);
-    if (d < 0.62){
+    if (d < 0.72){
       if (c.owner === 0){
         openCityPanel(c.id);
         sfx('select');
       } else {
         const sel = S.units.filter(u => u.faction === 0 && u.selected);
-        if (sel.length){
-          orderSelected(c.x + 0.5, c.y + 0.5);
-        }
+        if (sel.length) orderSelected(c.x + 0.5, c.y + 0.5);
       }
       return;
     }
   }
 
-  /* 2. 玩家士兵 */
-  let nearest = null, nd = 0.85;
+  let nearest = null, nd = 1.0;
   for (const u of S.units){
     if (u.faction !== 0) continue;
     const d = Math.hypot(u.x - wx, u.y - wy);
@@ -1385,18 +1790,20 @@ function handleClick(wx, wy, shift){
     if (!shift) for (const u of S.units) if (u.faction === 0) u.selected = false;
     for (const u of S.units){
       if (u.faction !== 0) continue;
-      if (Math.hypot(u.x - nearest.x, u.y - nearest.y) <= 1.1) u.selected = true;
+      if (Math.hypot(u.x - nearest.x, u.y - nearest.y) <= 1.2) u.selected = true;
     }
     sfx('select');
     return;
   }
 
-  /* 3. 選取士兵 → 下令移動 */
   const sel = S.units.filter(u => u.faction === 0 && u.selected);
   if (sel.length) orderSelected(wx, wy);
 }
 
 function orderSelected(wx, wy){
+  if (!S) return;
+  resetIdle();
+
   const sel = S.units.filter(u => u.faction === 0 && u.selected);
   if (!sel.length) return;
 
@@ -1425,7 +1832,7 @@ function orderSelected(wx, wy){
 }
 
 cv.addEventListener('pointerdown', (e)=>{
-  if (!S || S.over || S.paused) return;
+  if (!S || S.over) return;
   if (e.button === 2){
     const p = toWorld(e);
     orderSelected(p.x, p.y);
@@ -1451,6 +1858,7 @@ cv.addEventListener('pointerup', (e)=>{
   const moved = drag.moved || Math.hypot(p.x - drag.sx, p.y - drag.sy) > 0.3;
 
   if (moved){
+    resetIdle();
     const x1 = Math.min(drag.sx, drag.x), x2 = Math.max(drag.sx, drag.x);
     const y1 = Math.min(drag.sy, drag.y), y2 = Math.max(drag.sy, drag.y);
 
@@ -1489,6 +1897,7 @@ window.addEventListener('keydown', (e)=>{
 
 function selectAllUnits(){
   if (!S) return;
+  resetIdle();
   for (const u of S.units) u.selected = (u.faction === 0);
   sfx('select');
 }
@@ -1501,6 +1910,7 @@ const cpTitle   = document.getElementById('cpTitle');
 const cpGold    = document.getElementById('cpGold');
 const cpMan     = document.getElementById('cpMan');
 const cpHp      = document.getElementById('cpHp');
+const cpCycle   = document.getElementById('cpCycle');
 const cpProduce = document.getElementById('cpProduce');
 const cpAuto    = document.getElementById('cpAuto');
 
@@ -1527,13 +1937,24 @@ function refreshCityPanel(){
   cpGold.textContent = Math.floor(S.factions[0].gold);
   cpMan.textContent  = Math.floor(S.factions[0].manpower);
   cpHp.textContent   = Math.ceil(c.hp) + ' / ' + c.maxHp;
+  cpCycle.textContent = c.cycleSpawned + ' / ' + SPAWN_SLOTS;
 
-  const can = S.factions[0].gold >= UNIT.costGold && S.factions[0].manpower >= UNIT.costMan;
-  cpProduce.disabled = !can;
+  if (!c.cycleActive){
+    const can = S.factions[0].gold >= UNIT.costGold && S.factions[0].manpower >= UNIT.costMan;
+    cpProduce.disabled = !can;
+    cpProduce.textContent = '開始圓周出兵（一圈 12 名）';
+    cpAuto.checked = false;
+  } else {
+    cpProduce.disabled = true;
+    cpProduce.textContent = '圓周出兵中… ' + c.cycleSpawned + ' / ' + SPAWN_SLOTS;
+  }
 }
 
 cpProduce.addEventListener('click', ()=>{
-  produce(S.selectedCityId);
+  if (!S || S.selectedCityId < 0) return;
+  const c = S.cities.find(x => x.id === S.selectedCityId);
+  if (!c) return;
+  startCityCycle(c.id);
   refreshCityPanel();
   updateHUD();
 });
@@ -1541,7 +1962,10 @@ cpProduce.addEventListener('click', ()=>{
 cpAuto.addEventListener('change', (e)=>{
   if (!S) return;
   S.autoProduce = e.target.checked;
-  S.autoTimer = 0;
+  if (S.autoProduce && S.selectedCityId >= 0){
+    startCityCycle(S.selectedCityId);
+  }
+  refreshCityPanel();
   sfx('select');
 });
 
@@ -1657,7 +2081,7 @@ function startGame(config){
       isPlayer: i === 0,
       gold: 60,
       manpower: 50,
-      aiSpawnCd: 1.0 + Math.random() * 0.6
+      aiSpawnCd: 1.5 + Math.random() * 1.0
     });
   }
 
@@ -1670,11 +2094,18 @@ function startGame(config){
     maxHp: CITY.hp,
     turretCd: 1.2,
     lastDamage: -99,
-    flash: 0
+    flash: 0,
+    spawnSlot: 0,
+    cycleActive: false,
+    cycleSpawned: 0,
+    cycleCooldown: 0,
+    aiCycleCount: 0,
+    aiCooldown: 0
   }));
 
-  const owner = new Int8Array(COLS * ROWS);
-  for (let i = 0; i < owner.length; i++) owner[i] = -1;
+  const territory = new Int8Array(COLS * ROWS).fill(-1);
+  const invasion = new Int8Array(COLS * ROWS).fill(-1);
+  const invasionPrev = new Int8Array(COLS * ROWS).fill(-1);
 
   S = {
     config: config,
@@ -1683,7 +2114,10 @@ function startGame(config){
     cities: cities,
     units: [],
     tiles: mapData.tiles,
-    owner: owner,
+    territory: territory,
+    initialTerritory: new Int8Array(COLS * ROWS).fill(-1),
+    invasion: invasion,
+    invasionPrev: invasionPrev,
     effects: [],
     time: 0,
     limit: config.mode === 'timed' ? config.timeLimit : 0,
@@ -1691,17 +2125,20 @@ function startGame(config){
     paused: false,
     running: true,
     over: false,
+    warStarted: false,
+    idleTimer: 0,
     autoProduce: false,
-    autoTimer: 0,
+    produceCd: 0,
     selectedCityId: -1,
     capitalId: 0,
     nextId: 1,
     stats: { kills: 0, produced: 0, captured: 0, lost: 0 }
   };
 
-  for (const c of cities){
-    if (c.owner >= 0) claimTerritory(c.x, c.y, 2, c.owner);
-  }
+  computeTerritory();
+  S.initialTerritory.set(S.territory);
+  S.invasionPrev.set(S.invasion);
+  terrDirty = true;
 
   const cap = cities.find(c => c.owner === 0);
   S.capitalId = cap ? cap.id : 0;
@@ -1710,7 +2147,7 @@ function startGame(config){
   for (const f of factions){
     const ownCap = cities.find(c => c.owner === f.id);
     if (ownCap){
-      for (let k = 0; k < 2; k++) spawnUnit(f.id, ownCap);
+      for (let k = 0; k < 2; k++) trySpawnAtCity(ownCap, f.id);
     }
   }
 
@@ -1726,6 +2163,8 @@ function startGame(config){
   lastFrame = performance.now();
   hudAccum = 0;
   updateHUD();
+
+  showToast('尚未開戰：1 分鐘內無動作或踏入敵方原有領土，敵方機器人將開始出兵。', 4200);
 }
 
 function togglePause(){
@@ -1863,7 +2302,6 @@ diffSeg.addEventListener('click', (e)=>{
   sfx('select');
 });
 
-/* 地圖卡片 */
 const mapList = el('mapList');
 const mapPreviewCache = {};
 
@@ -1876,10 +2314,10 @@ function drawPreview(canvas, data){
   for (let y = 0; y < ROWS; y++){
     for (let x = 0; x < COLS; x++){
       const t = data.tiles[y * COLS + x];
-      c.fillStyle = t === T_WATER  ? '#2b5d8f'
-                  : t === T_MOUNT  ? '#62627a'
-                  : t === T_FOREST ? '#2d5335'
-                  : '#426f44';
+      c.fillStyle = t === T_WATER  ? '#3d8fd6'
+                  : t === T_MOUNT  ? '#9a9ab2'
+                  : t === T_FOREST ? '#458553'
+                  : '#66a569';
       c.fillRect(x * sx, y * sy, Math.ceil(sx), Math.ceil(sy));
     }
   }
@@ -1936,7 +2374,6 @@ function buildMapList(){
   });
 }
 
-/* 顏色 */
 const colorList = el('colorList');
 
 function buildColorList(){
@@ -1963,7 +2400,6 @@ function buildColorList(){
   });
 }
 
-/* 開始按鈕 */
 el('startBtn').addEventListener('click', ()=>{
   if (soundOn){
     try{
@@ -1980,7 +2416,6 @@ el('startBtn').addEventListener('click', ()=>{
   });
 });
 
-/* 遊戲內按鈕 */
 pauseBtn.addEventListener('click', togglePause);
 
 el('soundBtn').addEventListener('click', (e)=>{
@@ -1998,7 +2433,6 @@ el('quitBtn').addEventListener('click', ()=>{
 
 el('selectAllBtn').addEventListener('click', selectAllUnits);
 
-/* 總結頁按鈕 */
 el('againBtn').addEventListener('click', ()=>{
   summaryEl.classList.add('hidden');
   if (currentConfig) startGame(currentConfig);
@@ -2007,14 +2441,12 @@ el('againBtn').addEventListener('click', ()=>{
 el('homeBtn').addEventListener('click', ()=>{
   summaryEl.classList.add('hidden');
   cityPanel.classList.add('hidden');
+  toastEl.classList.add('hidden');
   S = null;
   showScreen('home');
   fitCanvas();
 });
 
-/* =========================================================
-   初始化
-   ========================================================= */
 function init(){
   buildMapList();
   buildColorList();
