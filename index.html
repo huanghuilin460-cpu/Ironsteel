@@ -1,1 +1,2029 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>像素戰場 · Pixel Frontline</title>
+<style>
+  :root{
+    --bg:#0b1117;
+    --panel:#121c26;
+    --panel2:#0f1820;
+    --border:#2b4158;
+    --text:#f0f6fc;
+    --muted:#a9bed4;
+    --accent:#4f8cff;
+    --focus:#ffd93d;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; height:100%; }
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:"Courier New", ui-monospace, Menlo, Consolas, monospace;
+    font-size:15px;
+    font-weight:700;
+    line-height:1.35;
+    overflow:hidden;
+    -webkit-user-select:none; user-select:none;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .hidden{ display:none !important; }
+  .screen{ position:fixed; inset:0; display:flex; flex-direction:column; }
 
+  /* 無障礙：鍵盤焦點 */
+  button:focus-visible,
+  select:focus-visible,
+  input:focus-visible,
+  .map-card:focus-visible,
+  .swatch:focus-visible{
+    outline:3px solid var(--focus);
+    outline-offset:3px;
+  }
+
+  /* ---------- 首頁 ---------- */
+  #screen-home{ overflow-y:auto; padding:22px 14px 44px; }
+  .home{ max-width:1080px; margin:0 auto; width:100%; }
+  .home-head{ text-align:center; margin-bottom:22px; }
+  .home-head h1{
+    font-size:38px; margin:0 0 8px; letter-spacing:7px; font-weight:900;
+    color:#fff; text-shadow:3px 3px 0 #1b3a63, 6px 6px 0 #0e2340;
+  }
+  .home-head p{ margin:0; color:var(--muted); font-size:13px; letter-spacing:3px; font-weight:700; }
+
+  .home-grid{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width:820px){
+    .home-grid{ grid-template-columns:1fr; }
+    .home-head h1{ font-size:30px; letter-spacing:4px; }
+  }
+
+  .panel{
+    background:var(--panel); border:2px solid var(--border);
+    padding:14px 14px 16px; position:relative;
+  }
+  .panel::before{
+    content:""; position:absolute; left:-2px; top:-2px; width:36px; height:5px;
+    background:var(--accent);
+  }
+  .panel.wide{ grid-column:1 / -1; }
+  .panel h2{ margin:0 0 12px; font-size:14px; letter-spacing:2px; color:#b6d4f5; font-weight:900; }
+  .hint{ color:var(--muted); font-size:12px; margin:10px 0 0; font-weight:700; }
+
+  .seg{ display:flex; flex-wrap:wrap; gap:7px; }
+  .chips{ display:flex; flex-wrap:wrap; gap:7px; margin-top:8px; }
+  .chips button{ font-size:13px; padding:6px 12px; }
+  .chips.dim{ opacity:.35; pointer-events:none; }
+
+  button{
+    font-family:inherit; font-size:14px; font-weight:700; color:var(--text);
+    background:#1a2836; border:2px solid var(--border);
+    padding:8px 14px; cursor:pointer; border-radius:0;
+    transition:background .12s, border-color .12s, transform .06s;
+  }
+  button:hover{ background:#233748; border-color:#3f5f7e; }
+  button:active{ transform:translateY(1px); }
+  button.on{ background:var(--accent); border-color:#9cc0ff; color:#04101f; font-weight:900; }
+  button:disabled{ opacity:.4; cursor:not-allowed; }
+
+  /* 地圖卡片 */
+  .maps{ display:grid; grid-template-columns:repeat(auto-fit, minmax(220px,1fr)); gap:10px; }
+  .map-card{
+    background:var(--panel2); border:2px solid var(--border); padding:9px; cursor:pointer;
+    transition:border-color .12s, background .12s;
+  }
+  .map-card:hover{ border-color:#3f5f7e; }
+  .map-card.on{ border-color:var(--accent); background:#152539; }
+  .map-card canvas{ width:100%; height:auto; display:block; image-rendering:pixelated; border:1px solid #0a1118; }
+  .map-card .mn{ margin-top:8px; font-size:14px; font-weight:900; }
+  .map-card .md{ color:var(--muted); font-size:12px; margin-top:4px; font-weight:700; }
+
+  /* 顏色 */
+  .colors{ display:flex; flex-wrap:wrap; gap:10px; }
+  .swatch{
+    width:56px; height:56px; border:2px solid #2a3d52; cursor:pointer; position:relative;
+    display:flex; align-items:flex-end; justify-content:center; padding-bottom:4px;
+    font-size:11px; color:rgba(0,0,0,.75); font-weight:900;
+    transition:transform .1s, border-color .1s;
+  }
+  .swatch:hover{ transform:translateY(-2px); }
+  .swatch.on{ border-color:#fff; box-shadow:0 0 0 3px rgba(255,255,255,.28); }
+
+  .start-btn{
+    display:block; width:100%; margin-top:20px; padding:18px;
+    font-size:19px; letter-spacing:7px; font-weight:900;
+    background:var(--accent); border:2px solid #9cc0ff; color:#04101f;
+  }
+  .start-btn:hover{ background:#6ba0ff; border-color:#b6d4f5; }
+
+  /* ---------- 遊戲畫面 ---------- */
+  #screen-game{ background:var(--bg); }
+  .hud-top{
+    display:flex; align-items:center; gap:10px; padding:8px 10px;
+    background:var(--panel); border-bottom:2px solid var(--border); flex-wrap:wrap;
+  }
+  .factions{ display:flex; gap:6px; flex-wrap:wrap; flex:1; min-width:0; }
+  .fchip{
+    display:flex; align-items:center; gap:6px; padding:4px 9px;
+    background:var(--panel2); border:1px solid var(--border); font-size:12px; font-weight:700;
+  }
+  .fchip.dead{ opacity:.3; }
+  .fchip .dot{ width:12px; height:12px; display:inline-block; border-radius:50%; border:1px solid rgba(0,0,0,.5); }
+  .fchip .nm{ font-weight:900; }
+  .fchip .fc, .fchip .fu{ color:var(--muted); }
+  .timer{
+    font-size:17px; font-weight:900; letter-spacing:2px; padding:5px 13px;
+    background:var(--panel2); border:1px solid var(--border); white-space:nowrap;
+  }
+  .timer.danger{ color:#ff6b6b; border-color:#7a2b2b; }
+  .btns{ display:flex; gap:6px; }
+  .btns button{ padding:6px 11px; font-size:13px; }
+
+  .stage{
+    flex:1; min-height:0; display:flex; align-items:center; justify-content:center;
+    padding:8px; position:relative; overflow:hidden;
+  }
+  canvas#cv{
+    display:block; image-rendering:pixelated; border:2px solid var(--border);
+    background:#16202b; touch-action:none; cursor:crosshair;
+  }
+  .pause-overlay{
+    position:absolute; inset:0; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:8px;
+    background:rgba(6,12,18,.82);
+  }
+  .pause-overlay div{ font-size:28px; letter-spacing:9px; font-weight:900; }
+  .pause-overlay small{ color:var(--muted); font-size:13px; font-weight:700; }
+
+  /* 城市生產面板 */
+  .city-panel{
+    position:absolute; left:50%; bottom:14px; transform:translateX(-50%);
+    width:min(360px, 94%);
+    background:rgba(16,26,36,.97); border:2px solid #3f5f7e;
+    padding:13px 14px; display:flex; flex-direction:column; gap:9px;
+    box-shadow:0 8px 28px rgba(0,0,0,.6);
+  }
+  .cp-head{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .cp-head span{ font-size:15px; font-weight:900; color:#fff; letter-spacing:1px; }
+  .cp-close{
+    width:34px; height:34px; padding:0; font-size:16px; font-weight:900;
+    display:flex; align-items:center; justify-content:center; line-height:1;
+  }
+  .cp-info{
+    display:flex; gap:14px; flex-wrap:wrap; font-size:13px; color:var(--muted); font-weight:700;
+  }
+  .cp-info b{ color:var(--text); font-size:14px; }
+  .cp-info b.gold{ color:#ffd93d; }
+  .cp-info b.man{ color:#6ee7b7; }
+  .cp-produce{
+    width:100%; padding:12px; font-size:15px; font-weight:900; letter-spacing:1px;
+    background:var(--accent); border:2px solid #9cc0ff; color:#04101f;
+  }
+  .cp-produce:hover{ background:#6ba0ff; }
+  .cp-produce:disabled{ background:#1a2836; border-color:var(--border); color:var(--muted); }
+  .cp-auto{
+    display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted);
+    cursor:pointer; font-weight:700;
+  }
+  .cp-auto input{ width:18px; height:18px; accent-color:var(--accent); cursor:pointer; }
+
+  .hud-bottom{
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    padding:9px 12px; background:var(--panel); border-top:2px solid var(--border);
+    flex-wrap:wrap;
+  }
+  .res{ display:flex; align-items:center; gap:16px; flex-wrap:wrap; font-size:14px; }
+  .res-item{ display:flex; align-items:center; gap:6px; }
+  .res-item b{ font-size:16px; font-weight:900; }
+  .res-item .gold{ color:#ffd93d; }
+  .res-item .man{ color:#6ee7b7; }
+  .actions{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .hint-inline{ color:var(--muted); font-size:12px; font-weight:700; }
+
+  /* ---------- 總結 ---------- */
+  .overlay{
+    position:fixed; inset:0; background:rgba(5,10,16,.88);
+    display:flex; align-items:center; justify-content:center; padding:20px; z-index:50;
+  }
+  .summary-card{
+    background:var(--panel); border:2px solid var(--border); padding:26px 28px;
+    max-width:460px; width:100%; text-align:center;
+  }
+  .summary-card h2{ margin:0 0 8px; font-size:32px; letter-spacing:7px; font-weight:900; }
+  .summary-card h2.win{ color:#6ee7b7; text-shadow:2px 2px 0 #0e3a2c; }
+  .summary-card h2.lose{ color:#ff6b6b; text-shadow:2px 2px 0 #3a0e0e; }
+  .summary-card p{ margin:0 0 18px; color:var(--muted); font-size:13px; letter-spacing:2px; font-weight:700; }
+  .sum-stats{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:20px; text-align:left; }
+  .sum-stats > div{
+    display:flex; justify-content:space-between; gap:8px;
+    background:var(--panel2); border:1px solid var(--border); padding:7px 10px; font-size:13px;
+  }
+  .sum-stats span{ color:var(--muted); font-weight:700; }
+  .sum-stats b{ color:var(--text); font-weight:900; }
+  .sum-btns{ display:flex; gap:10px; }
+  .sum-btns button{ flex:1; padding:13px; font-size:15px; letter-spacing:2px; font-weight:900; }
+  .sum-btns .primary{ background:var(--accent); border-color:#9cc0ff; color:#04101f; }
+</style>
+</head>
+<body>
+
+<!-- ================= 首頁 ================= -->
+<div id="screen-home" class="screen">
+  <div class="home">
+    <header class="home-head">
+      <h1>像素戰場</h1>
+      <p>PIXEL FRONTLINE · 單機指揮官對戰</p>
+    </header>
+
+    <div class="home-grid">
+
+      <section class="panel">
+        <h2>遊戲模式</h2>
+        <div class="seg" id="modeSeg" role="group" aria-label="遊戲模式">
+          <button data-mode="timed" class="on" aria-pressed="true">限時</button>
+          <button data-mode="endless" aria-pressed="false">無盡</button>
+        </div>
+        <div class="chips" id="timeRow" role="group" aria-label="限時長度">
+          <button data-time="60" aria-pressed="false">1 分鐘</button>
+          <button data-time="120" class="on" aria-pressed="true">2 分鐘</button>
+          <button data-time="180" aria-pressed="false">3 分鐘</button>
+          <button data-time="300" aria-pressed="false">5 分鐘</button>
+        </div>
+        <p class="hint" id="modeHint">限時結束時，城市數最多者獲勝。</p>
+      </section>
+
+      <section class="panel">
+        <h2>機器人難度</h2>
+        <div class="seg" id="diffSeg" role="group" aria-label="機器人難度">
+          <button data-diff="easy" aria-pressed="false">簡單</button>
+          <button data-diff="normal" class="on" aria-pressed="true">普通</button>
+          <button data-diff="hard" aria-pressed="false">困難</button>
+        </div>
+        <p class="hint" id="diffHint">血量 ×1.00 · 攻擊 ×1.00 · 侵略性 ×1.00</p>
+      </section>
+
+      <section class="panel wide">
+        <h2>選擇地圖</h2>
+        <div class="maps" id="mapList"></div>
+      </section>
+
+      <section class="panel wide">
+        <h2>選擇陣營顏色</h2>
+        <div class="colors" id="colorList" role="group" aria-label="選擇陣營顏色"></div>
+        <p class="hint">機器人會使用其餘顏色。各陣營出生點完全對稱，保證公平。</p>
+      </section>
+
+    </div>
+
+    <button id="startBtn" class="start-btn">開 始 遊 戲</button>
+  </div>
+</div>
+
+<!-- ================= 遊戲 ================= -->
+<div id="screen-game" class="screen hidden">
+  <div class="hud-top">
+    <div class="factions" id="factionBar"></div>
+    <div class="timer" id="timerBox" aria-live="off">--:--</div>
+    <div class="btns">
+      <button id="pauseBtn" aria-label="暫停遊戲">暫停</button>
+      <button id="soundBtn" class="on" aria-label="切換音效" aria-pressed="true">音效</button>
+      <button id="quitBtn" aria-label="結束遊戲">結束</button>
+    </div>
+  </div>
+
+  <div class="stage" id="stage">
+    <canvas id="cv" width="768" height="480" aria-label="戰場地圖"></canvas>
+
+    <!-- 城市生產面板 -->
+    <div id="cityPanel" class="city-panel hidden" role="dialog" aria-label="城市生產面板">
+      <div class="cp-head">
+        <span id="cpTitle">城市</span>
+        <button id="cpClose" class="cp-close" aria-label="關閉城市面板">✕</button>
+      </div>
+      <div class="cp-info">
+        <span>金幣 <b id="cpGold" class="gold">0</b></span>
+        <span>人力 <b id="cpMan" class="man">0</b></span>
+        <span>城市耐久 <b id="cpHp">--</b></span>
+      </div>
+      <button id="cpProduce" class="cp-produce" aria-label="生產士兵">生產士兵（20 金 / 15 人力）</button>
+      <label class="cp-auto"><input type="checkbox" id="cpAuto"> 自動生產士兵</label>
+    </div>
+
+    <div id="pauseOverlay" class="pause-overlay hidden">
+      <div>已暫停</div>
+      <small>按空白鍵或「繼續」恢復</small>
+    </div>
+  </div>
+
+  <div class="hud-bottom">
+    <div class="res">
+      <span class="res-item">金幣 <b id="goldVal" class="gold">0</b></span>
+      <span class="res-item">人力 <b id="manVal" class="man">0</b></span>
+    </div>
+    <div class="actions">
+      <button id="selectAllBtn" aria-label="全選所有士兵">全選士兵</button>
+      <span class="hint-inline">點擊自己的城市可生產士兵</span>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 總結 ================= -->
+<div id="summary" class="overlay hidden" role="dialog" aria-label="遊戲總結">
+  <div class="summary-card">
+    <h2 id="sumTitle">勝利</h2>
+    <p id="sumReason">佔領所有城市</p>
+    <div class="sum-stats" id="sumStats"></div>
+    <div class="sum-btns">
+      <button id="againBtn" class="primary">再玩一次</button>
+      <button id="homeBtn">回首页</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* =========================================================
+   常數
+   ========================================================= */
+const TILE = 24;
+const COLS = 32, ROWS = 20;
+const W = COLS * TILE, H = ROWS * TILE;
+
+const T_GRASS = 0, T_FOREST = 1, T_WATER = 2, T_MOUNT = 3;
+const DIRS = [[1,0],[-1,0],[0,1],[0,-1]];
+
+const RAINBOW = [
+  { id:'red',    name:'紅', color:'#ff4d4d', rgb:[255,77,77]  },
+  { id:'orange', name:'橙', color:'#ff9f43', rgb:[255,159,67] },
+  { id:'yellow', name:'黃', color:'#ffd93d', rgb:[255,217,61] },
+  { id:'green',  name:'綠', color:'#4ade80', rgb:[74,222,128] },
+  { id:'cyan',   name:'青', color:'#22d3ee', rgb:[34,211,238] },
+  { id:'blue',   name:'藍', color:'#4f8cff', rgb:[79,140,255] },
+  { id:'purple', name:'紫', color:'#b46bff', rgb:[180,107,255]}
+];
+
+/* 城市座標手工設計，保證各陣營出生點完全對稱 */
+const MAPS = [
+  {
+    id:'outpost', name:'小型前哨', factions:2,
+    desc:'2 陣營 · 8 城市 · 中心對稱',
+    symmetry:'rot180',
+    cities:[
+      {x:5,y:4,owner:0},{x:5,y:15,owner:0},{x:10,y:7,owner:0},{x:10,y:12,owner:0},
+      {x:26,y:15,owner:1},{x:26,y:4,owner:1},{x:21,y:12,owner:1},{x:21,y:7,owner:1}
+    ],
+    water:5, mount:4, forest:8, seed:1337
+  },
+  {
+    id:'plain', name:'中型平原', factions:3,
+    desc:'3 陣營 · 12 城市 · 三角對稱',
+    symmetry:'mirrorY',
+    cities:[
+      {x:5,y:8,owner:0},{x:5,y:12,owner:0},{x:9,y:10,owner:0},{x:4,y:10,owner:0},
+      {x:26,y:4,owner:1},{x:22,y:4,owner:1},{x:27,y:7,owner:1},{x:23,y:7,owner:1},
+      {x:26,y:15,owner:2},{x:22,y:15,owner:2},{x:27,y:12,owner:2},{x:23,y:12,owner:2}
+    ],
+    water:6, mount:5, forest:9, seed:2024
+  },
+  {
+    id:'front', name:'大型戰場', factions:4,
+    desc:'4 陣營 · 16 城市 · 四象限對稱',
+    symmetry:'mirrorXY',
+    cities:[
+      {x:5,y:4,owner:0},{x:10,y:4,owner:0},{x:5,y:8,owner:0},{x:11,y:8,owner:0},
+      {x:26,y:4,owner:1},{x:21,y:4,owner:1},{x:26,y:8,owner:1},{x:20,y:8,owner:1},
+      {x:5,y:15,owner:2},{x:10,y:15,owner:2},{x:5,y:11,owner:2},{x:11,y:11,owner:2},
+      {x:26,y:15,owner:3},{x:21,y:15,owner:3},{x:26,y:11,owner:3},{x:20,y:11,owner:3}
+    ],
+    water:8, mount:6, forest:10, seed:777
+  },
+  {
+    id:'mirror', name:'對稱雙城', factions:2,
+    desc:'2 陣營 · 10 城市 · 中心對稱',
+    symmetry:'rot180',
+    cities:[
+      {x:4,y:5,owner:0},{x:4,y:14,owner:0},{x:9,y:4,owner:0},{x:9,y:15,owner:0},{x:13,y:10,owner:0},
+      {x:27,y:14,owner:1},{x:27,y:5,owner:1},{x:22,y:15,owner:1},{x:22,y:4,owner:1},{x:18,y:9,owner:1}
+    ],
+    water:6, mount:5, forest:7, seed:4242
+  }
+];
+
+const UNIT = { hp:100, atk:14, cd:0.7, range:1.0, speed:2.4, costGold:20, costMan:15 };
+const CITY = { hp:250, turretDmg:10, turretCd:1.1, turretRange:1.8, regen:4, regenDelay:5 };
+const INCOME = { gold:5, man:4 };
+
+const DIFFS = {
+  easy:   { name:'簡單', hp:0.75, atk:0.70, aggro:0.70, desc:'血量 ×0.75 · 攻擊 ×0.70 · 侵略性 ×0.70' },
+  normal: { name:'普通', hp:1.00, atk:1.00, aggro:1.00, desc:'血量 ×1.00 · 攻擊 ×1.00 · 侵略性 ×1.00' },
+  hard:   { name:'困難', hp:1.35, atk:1.30, aggro:1.50, desc:'血量 ×1.35 · 攻擊 ×1.30 · 侵略性 ×1.50' }
+};
+
+/* =========================================================
+   工具
+   ========================================================= */
+const clamp = (v,a,b)=> v<a?a:(v>b?b:v);
+function mulberry32(a){
+  return function(){
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function shade(hex, amt){
+  let r = parseInt(hex.slice(1,3),16);
+  let g = parseInt(hex.slice(3,5),16);
+  let b = parseInt(hex.slice(5,7),16);
+  r = clamp(Math.round(r + 255*amt), 0, 255);
+  g = clamp(Math.round(g + 255*amt), 0, 255);
+  b = clamp(Math.round(b + 255*amt), 0, 255);
+  return 'rgb('+r+','+g+','+b+')';
+}
+function formatTime(sec){
+  sec = Math.max(0, Math.floor(sec));
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return (m<10?'0':'')+m+':'+(s<10?'0':'')+s;
+}
+function isWalkable(t){ return t === T_GRASS || t === T_FOREST; }
+function tileCost(t){ return t === T_FOREST ? 1.7 : 1.0; }
+function inBounds(x, y){ return x >= 0 && y >= 0 && x < COLS && y < ROWS; }
+
+/* =========================================================
+   音效
+   ========================================================= */
+let audioCtx = null;
+let soundOn = true;
+const lastSfx = {};
+function sfx(name){
+  if (!soundOn) return;
+  const now = performance.now();
+  if (lastSfx[name] && now - lastSfx[name] < 70) return;
+  lastSfx[name] = now;
+  try{
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const t = audioCtx.currentTime;
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.connect(g); g.connect(audioCtx.destination);
+
+    let freq = 440, dur = 0.06, type = 'square', vol = 0.03;
+    switch(name){
+      case 'select':  freq = 660; dur = 0.045; vol = 0.018; break;
+      case 'order':   freq = 520; dur = 0.055; vol = 0.018; break;
+      case 'hit':     freq = 180; dur = 0.05;  type = 'triangle'; vol = 0.022; break;
+      case 'cityhit': freq = 130; dur = 0.06;  type = 'sawtooth'; vol = 0.022; break;
+      case 'spawn':   freq = 380; dur = 0.09;  vol = 0.028; break;
+      case 'capture': freq = 480; dur = 0.20;  vol = 0.045; break;
+      case 'win':     freq = 620; dur = 0.38;  vol = 0.06;  break;
+      case 'lose':    freq = 180; dur = 0.42;  vol = 0.06;  break;
+    }
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    if (name === 'capture' || name === 'win') o.frequency.linearRampToValueAtTime(freq * 1.9, t + dur);
+    if (name === 'lose') o.frequency.linearRampToValueAtTime(freq * 0.45, t + dur);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.start(t); o.stop(t + dur + 0.02);
+  }catch(e){ /* 忽略 */ }
+}
+
+/* =========================================================
+   地形生成（對稱、城市固定、保證連通）
+   ========================================================= */
+function floodFill(tiles, sx, sy){
+  const reach = new Uint8Array(COLS * ROWS);
+  const q = [sy * COLS + sx];
+  reach[q[0]] = 1;
+  while (q.length){
+    const i = q.pop();
+    const x = i % COLS, y = (i / COLS) | 0;
+    for (let d = 0; d < 4; d++){
+      const nx = x + DIRS[d][0], ny = y + DIRS[d][1];
+      if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) continue;
+      const ni = ny * COLS + nx;
+      if (reach[ni]) continue;
+      if (!isWalkable(tiles[ni])) continue;
+      reach[ni] = 1;
+      q.push(ni);
+    }
+  }
+  return reach;
+}
+
+function carveLine(tiles, x1, y1, x2, y2){
+  let x = x1, y = y1, guard = 0;
+  while ((x !== x2 || y !== y2) && guard++ < 700){
+    tiles[y * COLS + x] = T_GRASS;
+    if (x !== x2) x += Math.sign(x2 - x);
+    else if (y !== y2) y += Math.sign(y2 - y);
+  }
+  tiles[y2 * COLS + x2] = T_GRASS;
+}
+
+function ensureConnectivity(tiles, cities){
+  if (cities.length < 2) return false;
+  let changed = false;
+  for (let pass = 0; pass < 6; pass++){
+    const reach = floodFill(tiles, cities[0].x, cities[0].y);
+    let fixed = false;
+    for (const c of cities){
+      if (!reach[c.y * COLS + c.x]){
+        let best = cities[0], bd = Infinity;
+        for (const o of cities){
+          if (reach[o.y * COLS + o.x]){
+            const d = Math.hypot(o.x - c.x, o.y - c.y);
+            if (d < bd){ bd = d; best = o; }
+          }
+        }
+        carveLine(tiles, c.x, c.y, best.x, best.y);
+        fixed = true;
+      }
+    }
+    if (fixed) changed = true;
+    if (!fixed) break;
+  }
+  return changed;
+}
+
+function applySymmetry(tiles, symmetry, cities){
+  if (!symmetry) return;
+  const guard = new Uint8Array(COLS * ROWS);
+  for (const c of cities) guard[c.y * COLS + c.x] = 1;
+
+  if (symmetry === 'rot180'){
+    for (let y = 0; y < ROWS; y++){
+      for (let x = 0; x < COLS; x++){
+        const i = y * COLS + x;
+        const j = (ROWS - 1 - y) * COLS + (COLS - 1 - x);
+        if (i >= j) continue;
+        if (guard[j]) continue;
+        tiles[j] = tiles[i];
+      }
+    }
+  } else if (symmetry === 'mirrorY'){
+    for (let y = 0; y < ROWS / 2; y++){
+      for (let x = 0; x < COLS; x++){
+        const i = y * COLS + x;
+        const j = (ROWS - 1 - y) * COLS + x;
+        if (guard[j]) continue;
+        tiles[j] = tiles[i];
+      }
+    }
+  } else if (symmetry === 'mirrorXY'){
+    for (let y = 0; y < ROWS / 2; y++){
+      for (let x = 0; x < COLS / 2; x++){
+        const i = y * COLS + x;
+        const a = y * COLS + (COLS - 1 - x);
+        const b = (ROWS - 1 - y) * COLS + x;
+        const c = (ROWS - 1 - y) * COLS + (COLS - 1 - x);
+        const t = tiles[i];
+        if (!guard[a]) tiles[a] = t;
+        if (!guard[b]) tiles[b] = t;
+        if (!guard[c]) tiles[c] = t;
+      }
+    }
+  }
+  for (const c of cities) tiles[c.y * COLS + c.x] = T_GRASS;
+}
+
+function generateTerrain(cfg){
+  const rand = mulberry32(cfg.seed);
+  const tiles = new Uint8Array(COLS * ROWS); // 預設草地
+
+  const guard = new Uint8Array(COLS * ROWS);
+  for (const c of cfg.cities){
+    for (let dy = -1; dy <= 1; dy++){
+      for (let dx = -1; dx <= 1; dx++){
+        const x = c.x + dx, y = c.y + dy;
+        if (inBounds(x, y)) guard[y * COLS + x] = 1;
+      }
+    }
+  }
+
+  const place = (count, type, minS, maxS)=>{
+    for (let i = 0; i < count; i++){
+      let x = 2 + Math.floor(rand() * (COLS - 4));
+      let y = 2 + Math.floor(rand() * (ROWS - 4));
+      const size = minS + Math.floor(rand() * (maxS - minS + 1));
+      for (let k = 0; k < size; k++){
+        if (inBounds(x, y) && !guard[y * COLS + x]) tiles[y * COLS + x] = type;
+        const d = Math.floor(rand() * 4);
+        if (d === 0) x++; else if (d === 1) x--; else if (d === 2) y++; else y--;
+        x = clamp(x, 2, COLS - 3);
+        y = clamp(y, 2, ROWS - 3);
+      }
+    }
+  };
+
+  place(cfg.water,  T_WATER,  4, 10);
+  place(cfg.mount,  T_MOUNT,  3,  8);
+  place(cfg.forest, T_FOREST, 5, 14);
+
+  // 對稱化 + 連通性（迭代以收斂）
+  applySymmetry(tiles, cfg.symmetry, cfg.cities);
+  for (let i = 0; i < 3; i++){
+    const changed = ensureConnectivity(tiles, cfg.cities);
+    applySymmetry(tiles, cfg.symmetry, cfg.cities);
+    if (!changed) break;
+  }
+  ensureConnectivity(tiles, cfg.cities);
+
+  // 城市格強制草地
+  for (const c of cfg.cities) tiles[c.y * COLS + c.x] = T_GRASS;
+
+  return tiles;
+}
+
+function generateMapData(cfg){
+  const tiles = generateTerrain(cfg);
+  const cities = cfg.cities.map((c, i)=>({
+    id: i, x: c.x, y: c.y, owner: c.owner
+  }));
+  return { tiles, cities };
+}
+
+/* =========================================================
+   遊戲狀態
+   ========================================================= */
+let S = null;
+
+function snapWalkable(x, y){
+  let tx = Math.floor(x), ty = Math.floor(y);
+  if (inBounds(tx, ty) && isWalkable(S.tiles[ty * COLS + tx])) return { x: tx + 0.5, y: ty + 0.5 };
+  for (let r = 1; r <= 7; r++){
+    for (let dy = -r; dy <= r; dy++){
+      for (let dx = -r; dx <= r; dx++){
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+        const nx = tx + dx, ny = ty + dy;
+        if (!inBounds(nx, ny)) continue;
+        if (isWalkable(S.tiles[ny * COLS + nx])) return { x: nx + 0.5, y: ny + 0.5 };
+      }
+    }
+  }
+  return { x: tx + 0.5, y: ty + 0.5 };
+}
+
+/* =========================================================
+   A* 尋路
+   ========================================================= */
+function findPath(sx, sy, tx, ty){
+  if (sx === tx && sy === ty) return null;
+  if (!inBounds(sx, sy) || !inBounds(tx, ty)) return null;
+
+  const tiles = S.tiles;
+  const startIdx = sy * COLS + sx;
+  const goalIdx  = ty * COLS + tx;
+  if (!isWalkable(tiles[goalIdx])) return null;
+
+  const N = COLS * ROWS;
+  const gScore = new Float32Array(N).fill(Infinity);
+  const fScore = new Float32Array(N).fill(Infinity);
+  const came   = new Int32Array(N).fill(-1);
+  const closed = new Uint8Array(N);
+  const open = [startIdx];
+  gScore[startIdx] = 0;
+  fScore[startIdx] = Math.abs(tx - sx) + Math.abs(ty - sy);
+
+  while (open.length){
+    let bi = 0;
+    for (let i = 1; i < open.length; i++){
+      if (fScore[open[i]] < fScore[open[bi]]) bi = i;
+    }
+    const cur = open.splice(bi, 1)[0];
+    if (cur === goalIdx){
+      const path = [];
+      let n = cur;
+      while (n !== startIdx && n !== -1){
+        path.push({ x: n % COLS, y: (n / COLS) | 0 });
+        n = came[n];
+      }
+      path.reverse();
+      return path;
+    }
+    closed[cur] = 1;
+    const cx = cur % COLS, cy = (cur / COLS) | 0;
+
+    for (let d = 0; d < 4; d++){
+      const nx = cx + DIRS[d][0], ny = cy + DIRS[d][1];
+      if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) continue;
+      const ni = ny * COLS + nx;
+      if (closed[ni]) continue;
+      const t = tiles[ni];
+      if (!isWalkable(t)) continue;
+      const tentative = gScore[cur] + tileCost(t);
+      if (tentative < gScore[ni]){
+        came[ni] = cur;
+        gScore[ni] = tentative;
+        fScore[ni] = tentative + Math.abs(tx - nx) + Math.abs(ty - ny);
+        if (open.indexOf(ni) === -1) open.push(ni);
+      }
+    }
+  }
+  return null;
+}
+
+/* =========================================================
+   單位／城市
+   ========================================================= */
+function spawnUnit(factionIdx, city){
+  const f = S.factions[factionIdx];
+  const isBot = !f.isPlayer;
+  const hpMul  = isBot ? S.diff.hp  : 1;
+  const atkMul = isBot ? S.diff.atk : 1;
+
+  const u = {
+    id: S.nextId++,
+    faction: factionIdx,
+    x: city.x + 0.5 + (Math.random() - 0.5) * 0.5,
+    y: city.y + 0.5 + (Math.random() - 0.5) * 0.5,
+    hp: UNIT.hp * hpMul,
+    maxHp: UNIT.hp * hpMul,
+    atk: UNIT.atk * atkMul,
+    cd: Math.random() * 0.4,
+    path: null,
+    pathIdx: 0,
+    pathTimer: 0,
+    order: null,
+    selected: false,
+    aiTimer: Math.random() * 1.6,
+    terrTimer: Math.random() * 0.3,
+    hitFlash: 0
+  };
+  S.units.push(u);
+  return u;
+}
+
+function setOrder(u, x, y){
+  u.order = { x: x, y: y };
+  u.path = null;
+  u.pathIdx = 0;
+  u.pathTimer = 0;
+}
+
+function claimTerritory(cx, cy, radius, faction){
+  for (let y = cy - radius; y <= cy + radius; y++){
+    for (let x = cx - radius; x <= cx + radius; x++){
+      if (!inBounds(x, y)) continue;
+      if (Math.hypot(x - cx, y - cy) > radius + 0.2) continue;
+      const i = y * COLS + x;
+      if (isWalkable(S.tiles[i])) S.owner[i] = faction;
+    }
+  }
+}
+
+/* =========================================================
+   戰鬥
+   ========================================================= */
+function addEffect(x, y, type, color){
+  if (S.effects.length > 260) S.effects.shift();
+  S.effects.push({ x: x, y: y, type: type, color: color || '#fff', t: 0, life: 0.42 });
+}
+
+function captureCity(c, newOwner){
+  const old = c.owner;
+  c.owner = newOwner;
+  c.hp = c.maxHp * 0.5;
+  c.turretCd = 2.0;
+  c.flash = 0.25;
+  claimTerritory(c.x, c.y, 2, newOwner);
+  addEffect(c.x + 0.5, c.y + 0.5, 'capture', S.factions[newOwner].color.color);
+  if (newOwner === 0){
+    S.stats.captured++;
+    sfx('capture');
+  } else if (old === 0){
+    S.stats.lost++;
+    sfx('lose');
+  }
+  checkEnd();
+}
+
+function checkEnd(){
+  if (!S || S.over) return;
+  const counts = new Array(S.factions.length).fill(0);
+  for (const c of S.cities) if (c.owner >= 0) counts[c.owner]++;
+  if (counts[0] === S.cities.length){
+    endGame('conquest', true);
+  } else if (counts[0] === 0){
+    endGame('lost', false);
+  }
+}
+
+function endByTime(){
+  const counts = new Array(S.factions.length).fill(0);
+  for (const c of S.cities) if (c.owner >= 0) counts[c.owner]++;
+  let maxOther = 0;
+  for (let i = 1; i < counts.length; i++) maxOther = Math.max(maxOther, counts[i]);
+  const won = counts[0] > maxOther;
+  endGame(won ? 'time_win' : 'time_lose', won);
+}
+
+/* =========================================================
+   更新：經濟
+   ========================================================= */
+function updateEconomy(dt){
+  const counts = new Array(S.factions.length).fill(0);
+  for (const c of S.cities) if (c.owner >= 0) counts[c.owner]++;
+
+  for (let i = 0; i < S.factions.length; i++){
+    const f = S.factions[i];
+    const n = counts[i];
+    if (n <= 0) continue;
+    f.gold     = Math.min(9999, f.gold     + n * INCOME.gold * dt);
+    f.manpower = Math.min(9999, f.manpower + n * INCOME.man  * dt);
+  }
+}
+
+/* =========================================================
+   更新：城市（回血 + 防禦砲台）
+   ========================================================= */
+function updateCities(dt){
+  for (const c of S.cities){
+    c.flash = Math.max(0, c.flash - dt);
+
+    if (c.hp < c.maxHp && S.time - c.lastDamage > CITY.regenDelay){
+      c.hp = Math.min(c.maxHp, c.hp + CITY.regen * dt);
+    }
+
+    c.turretCd -= dt;
+    if (c.turretCd <= 0 && c.owner >= 0){
+      const cx = c.x + 0.5, cy = c.y + 0.5;
+      let target = null, bd = 1e9;
+      for (const u of S.units){
+        if (u.hp <= 0 || u.faction === c.owner) continue;
+        const d = Math.hypot(u.x - cx, u.y - cy);
+        if (d <= CITY.turretRange && d < bd){ bd = d; target = u; }
+      }
+      if (target){
+        c.turretCd = CITY.turretCd;
+        target.hp -= CITY.turretDmg;
+        target.hitFlash = 0.14;
+        addEffect(target.x, target.y, 'hit', '#ffe066');
+        if (target.hp <= 0 && c.owner === 0) S.stats.kills++;
+      }
+    }
+  }
+}
+
+/* =========================================================
+   更新：機器人生產
+   ========================================================= */
+function updateBots(dt){
+  for (const f of S.factions){
+    if (f.isPlayer) continue;
+    f.aiSpawnCd -= dt;
+    if (f.aiSpawnCd <= 0){
+      f.aiSpawnCd = 0.85 / S.diff.aggro;
+      if (f.gold >= UNIT.costGold && f.manpower >= UNIT.costMan){
+        const owned = S.cities.filter(c => c.owner === f.id);
+        if (owned.length){
+          const best = owned[Math.floor(Math.random() * owned.length)];
+          f.gold -= UNIT.costGold;
+          f.manpower -= UNIT.costMan;
+          spawnUnit(f.id, best);
+        }
+      }
+    }
+  }
+}
+
+/* =========================================================
+   更新：機器人指令
+   ========================================================= */
+function updateBotOrders(dt){
+  for (const u of S.units){
+    const f = S.factions[u.faction];
+    if (f.isPlayer) continue;
+    u.aiTimer -= dt;
+    if (u.aiTimer <= 0){
+      u.aiTimer = 1.1 + Math.random() * 1.3;
+      botChooseOrder(u);
+    }
+  }
+}
+
+function botChooseOrder(u){
+  const threatened = [];
+  for (const c of S.cities){
+    if (c.owner === u.faction && c.hp < c.maxHp * 0.85) threatened.push(c);
+  }
+  if (threatened.length && Math.random() < 0.7){
+    let best = null, bd = 1e9;
+    for (const c of threatened){
+      const d = Math.hypot(c.x + 0.5 - u.x, c.y + 0.5 - u.y);
+      if (d < bd){ bd = d; best = c; }
+    }
+    if (best){ setOrder(u, best.x + 0.5, best.y + 0.5); return; }
+  }
+
+  let best = null, bd = 1e9;
+  for (const c of S.cities){
+    if (c.owner === u.faction) continue;
+    const d = Math.hypot(c.x + 0.5 - u.x, c.y + 0.5 - u.y) + Math.random() * 3.5;
+    if (d < bd){ bd = d; best = c; }
+  }
+  if (best) setOrder(u, best.x + 0.5, best.y + 0.5);
+  else u.order = null;
+}
+
+/* =========================================================
+   更新：玩家自動生產
+   ========================================================= */
+function updatePlayerProduction(dt){
+  if (!S.autoProduce) return;
+  S.autoTimer -= dt;
+  if (S.autoTimer <= 0){
+    S.autoTimer = 0.25;
+    produce(S.selectedCityId);
+  }
+}
+
+function produce(cityId){
+  if (!S || !S.running || S.over) return false;
+  const f = S.factions[0];
+  if (f.gold < UNIT.costGold || f.manpower < UNIT.costMan) return false;
+
+  let city = S.cities.find(c => c.id === cityId && c.owner === 0);
+  if (!city) city = S.cities.find(c => c.owner === 0);
+  if (!city) return false;
+
+  f.gold -= UNIT.costGold;
+  f.manpower -= UNIT.costMan;
+  spawnUnit(0, city);
+  S.stats.produced++;
+  addEffect(city.x + 0.5, city.y + 0.5, 'spawn', '#ffffff');
+  sfx('spawn');
+  return true;
+}
+
+/* =========================================================
+   更新：單位
+   ========================================================= */
+function moveUnit(u, dt){
+  const o = u.order;
+  if (!o) return;
+
+  const dx0 = o.x - u.x, dy0 = o.y - u.y;
+  const d0 = Math.hypot(dx0, dy0);
+  if (d0 < 0.10){ u.order = null; return; }
+
+  if (u.pathTimer <= 0 || u.path === undefined){
+    u.pathTimer = 2.0;
+    const sx = Math.floor(u.x), sy = Math.floor(u.y);
+    const tx = Math.floor(o.x), ty = Math.floor(o.y);
+    if (sx === tx && sy === ty){
+      u.path = null;
+    } else {
+      u.path = findPath(sx, sy, tx, ty);
+    }
+    u.pathIdx = 0;
+  }
+
+  if (u.path && u.pathIdx < u.path.length){
+    const n = u.path[u.pathIdx];
+    const cx = n.x + 0.5, cy = n.y + 0.5;
+    const dx = cx - u.x, dy = cy - u.y;
+    const d = Math.hypot(dx, dy);
+    const step = UNIT.speed * dt;
+    if (d <= step){
+      u.x = cx; u.y = cy;
+      u.pathIdx++;
+    } else {
+      u.x += dx / d * step;
+      u.y += dy / d * step;
+    }
+  } else {
+    const tx = Math.floor(o.x), ty = Math.floor(o.y);
+    const ux = Math.floor(u.x), uy = Math.floor(u.y);
+    if (ux === tx && uy === ty){
+      const step = UNIT.speed * dt;
+      if (d0 <= step){ u.x = o.x; u.y = o.y; u.order = null; }
+      else { u.x += dx0 / d0 * step; u.y += dy0 / d0 * step; }
+    } else {
+      u.order = null;
+    }
+  }
+}
+
+function updateUnits(dt){
+  const units = S.units;
+
+  for (let i = 0; i < units.length; i++){
+    const u = units[i];
+    if (u.hp <= 0) continue;
+
+    u.cd -= dt;
+    u.hitFlash = Math.max(0, u.hitFlash - dt);
+    u.pathTimer -= dt;
+    u.terrTimer -= dt;
+
+    /* 敵方單位 */
+    let target = null, bd = 1e9;
+    for (let j = 0; j < units.length; j++){
+      const o = units[j];
+      if (o.faction === u.faction || o.hp <= 0) continue;
+      const d = Math.hypot(o.x - u.x, o.y - u.y);
+      if (d <= UNIT.range && d < bd){ bd = d; target = o; }
+    }
+    if (target){
+      if (u.cd <= 0){
+        u.cd = UNIT.cd;
+        target.hp -= u.atk;
+        target.hitFlash = 0.14;
+        addEffect(target.x, target.y, 'hit', '#ffe066');
+        if (u.faction === 0) sfx('hit');
+        if (target.hp <= 0){
+          if (u.faction === 0) S.stats.kills++;
+          addEffect(target.x, target.y, 'death', S.factions[target.faction].color.color);
+        }
+      }
+      continue;
+    }
+
+    /* 敵方城市 */
+    let targetCity = null;
+    for (const c of S.cities){
+      if (c.owner === u.faction) continue;
+      const d = Math.hypot(c.x + 0.5 - u.x, c.y + 0.5 - u.y);
+      if (d <= 1.35){ targetCity = c; break; }
+    }
+    if (targetCity){
+      if (u.cd <= 0){
+        u.cd = UNIT.cd;
+        targetCity.hp -= u.atk;
+        targetCity.lastDamage = S.time;
+        targetCity.flash = 0.14;
+        addEffect(targetCity.x + 0.5, targetCity.y + 0.5, 'hit', '#ffffff');
+        if (u.faction === 0) sfx('cityhit');
+        if (targetCity.hp <= 0) captureCity(targetCity, u.faction);
+      }
+      continue;
+    }
+
+    if (u.order) moveUnit(u, dt);
+
+    if (u.terrTimer <= 0){
+      u.terrTimer = 0.22;
+      const tx = Math.floor(u.x), ty = Math.floor(u.y);
+      if (inBounds(tx, ty)){
+        const idx = ty * COLS + tx;
+        if (isWalkable(S.tiles[idx]) && S.owner[idx] !== u.faction){
+          S.owner[idx] = u.faction;
+        }
+      }
+    }
+  }
+
+  for (let i = units.length - 1; i >= 0; i--){
+    if (units[i].hp <= 0) units.splice(i, 1);
+  }
+}
+
+function updateEffects(dt){
+  for (let i = S.effects.length - 1; i >= 0; i--){
+    const e = S.effects[i];
+    e.t += dt;
+    if (e.t >= e.life) S.effects.splice(i, 1);
+  }
+}
+
+function update(dt){
+  S.time += dt;
+
+  if (S.limit && S.time >= S.limit){
+    S.time = S.limit;
+    endByTime();
+    return;
+  }
+
+  updateEconomy(dt);
+  updateCities(dt);
+  updateBots(dt);
+  updateBotOrders(dt);
+  updatePlayerProduction(dt);
+  updateUnits(dt);
+  updateEffects(dt);
+
+  if (!S.over) checkEnd();
+}
+
+/* =========================================================
+   渲染（圓形城市 / 圓形士兵）
+   ========================================================= */
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+
+function drawTerrain(){
+  for (let y = 0; y < ROWS; y++){
+    for (let x = 0; x < COLS; x++){
+      const idx = y * COLS + x;
+      const t = S.tiles[idx];
+      const px = x * TILE, py = y * TILE;
+      const h = ((x * 73856093) ^ (y * 19349663)) & 0xff;
+
+      if (t === T_WATER){
+        ctx.fillStyle = (h & 1) ? '#2b5d8f' : '#31699d';
+        ctx.fillRect(px, py, TILE, TILE);
+        ctx.fillStyle = '#4b87b9';
+        ctx.fillRect(px + 4 + (h % 9), py + 7 + (h % 8), 6, 2);
+      } else if (t === T_MOUNT){
+        ctx.fillStyle = (h & 1) ? '#585868' : '#62627a';
+        ctx.fillRect(px, py, TILE, TILE);
+        ctx.fillStyle = '#7d7d93';
+        ctx.fillRect(px + 6, py + 6, 10, 4);
+        ctx.fillRect(px + 8, py + 3, 6, 3);
+      } else if (t === T_FOREST){
+        ctx.fillStyle = (h & 1) ? '#27492f' : '#2d5335';
+        ctx.fillRect(px, py, TILE, TILE);
+        ctx.fillStyle = '#3d6b45';
+        ctx.fillRect(px + 8, py + 5, 8, 10);
+        ctx.fillStyle = '#1f3a26';
+        ctx.fillRect(px + 10, py + 15, 4, 4);
+      } else {
+        ctx.fillStyle = (h & 1) ? '#3e6b40' : '#426f44';
+        ctx.fillRect(px, py, TILE, TILE);
+        if (h % 5 === 0){
+          ctx.fillStyle = '#4d7f50';
+          ctx.fillRect(px + (h % 13), py + (h % 15), 2, 2);
+        }
+      }
+
+      const ow = S.owner[idx];
+      if (ow >= 0){
+        const rgb = S.factions[ow].color.rgb;
+        ctx.fillStyle = 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',0.26)';
+        ctx.fillRect(px, py, TILE, TILE);
+      }
+    }
+  }
+}
+
+function drawCity(c){
+  const px = (c.x + 0.5) * TILE;
+  const py = (c.y + 0.5) * TILE;
+  const col = c.owner >= 0 ? S.factions[c.owner].color.color : '#9aa4b2';
+  const R = 10;
+
+  // 陰影
+  ctx.beginPath();
+  ctx.arc(px, py + 2, R + 1, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(0,0,0,0.30)';
+  ctx.fill();
+
+  // 外圈
+  ctx.beginPath();
+  ctx.arc(px, py, R, 0, Math.PI * 2);
+  ctx.fillStyle = shade(col, -0.15);
+  ctx.fill();
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = col;
+  ctx.stroke();
+
+  // 內圈
+  ctx.beginPath();
+  ctx.arc(px, py, R - 4, 0, Math.PI * 2);
+  ctx.fillStyle = shade(col, 0.30);
+  ctx.fill();
+
+  // 中心
+  ctx.beginPath();
+  ctx.arc(px, py, 2.6, 0, Math.PI * 2);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+
+  // 選中城市光環
+  if (c.id === S.selectedCityId && c.owner === 0){
+    const pulse = 0.5 + 0.5 * Math.sin(S.time * 5);
+    ctx.beginPath();
+    ctx.arc(px, py, R + 4 + pulse * 2, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,255,255,' + (0.55 + pulse * 0.35) + ')';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  // 血條
+  const bw = 24, bh = 4;
+  const bx = px - bw / 2, by = py + R + 3;
+  ctx.fillStyle = 'rgba(0,0,0,0.65)';
+  ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+  ctx.fillStyle = '#2a2a35';
+  ctx.fillRect(bx, by, bw, bh);
+  ctx.fillStyle = col;
+  ctx.fillRect(bx, by, bw * clamp(c.hp / c.maxHp, 0, 1), bh);
+
+  // 受擊閃白
+  if (c.flash > 0){
+    ctx.beginPath();
+    ctx.arc(px, py, R, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,' + (c.flash * 2.4) + ')';
+    ctx.fill();
+  }
+}
+
+function drawUnit(u){
+  const px = u.x * TILE;
+  const py = u.y * TILE;
+  const col = S.factions[u.faction].color.color;
+  const R = 4.6;
+
+  // 陰影
+  ctx.beginPath();
+  ctx.arc(px, py + 1.5, R, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(0,0,0,0.32)';
+  ctx.fill();
+
+  // 主體
+  ctx.beginPath();
+  ctx.arc(px, py, R, 0, Math.PI * 2);
+  ctx.fillStyle = col;
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = shade(col, -0.40);
+  ctx.stroke();
+
+  // 高光
+  ctx.beginPath();
+  ctx.arc(px - 1.5, py - 1.5, 1.4, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.78)';
+  ctx.fill();
+
+  // 受擊閃白
+  if (u.hitFlash > 0){
+    ctx.beginPath();
+    ctx.arc(px, py, R, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,' + (u.hitFlash * 3.2) + ')';
+    ctx.fill();
+  }
+
+  // 選中
+  if (u.selected){
+    ctx.beginPath();
+    ctx.arc(px, py, R + 3.2, 0, Math.PI * 2);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  // 血條
+  if (u.hp < u.maxHp){
+    const bw = 10;
+    ctx.fillStyle = 'rgba(0,0,0,0.65)';
+    ctx.fillRect(px - 5, py - 11, bw, 3);
+    ctx.fillStyle = col;
+    ctx.fillRect(px - 5, py - 11, bw * clamp(u.hp / u.maxHp, 0, 1), 3);
+  }
+}
+
+function drawEffects(){
+  for (const e of S.effects){
+    const a = 1 - e.t / e.life;
+    const px = e.x * TILE, py = e.y * TILE;
+    ctx.globalAlpha = Math.max(0, a);
+
+    if (e.type === 'hit'){
+      const s = 3 + (1 - a) * 7;
+      ctx.fillStyle = e.color;
+      ctx.fillRect(px - s / 2, py - s / 2, s, s);
+    } else if (e.type === 'death'){
+      const s = 5 + (1 - a) * 12;
+      ctx.fillStyle = e.color;
+      ctx.fillRect(px - s / 2, py - s / 2, s, s);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(px - 1, py - 1, 2, 2);
+    } else if (e.type === 'spawn'){
+      const s = 6 + a * 10;
+      ctx.strokeStyle = e.color;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(px - s / 2, py - s / 2, s, s);
+    } else if (e.type === 'capture'){
+      const s = 10 + (1 - a) * 34;
+      ctx.strokeStyle = e.color;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(px - s / 2, py - s / 2, s, s);
+    } else if (e.type === 'order'){
+      const s = 10 + (1 - a) * 12;
+      ctx.strokeStyle = e.color;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(px - s / 2, py - s / 2, s, s);
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+
+function render(){
+  if (!S) return;
+
+  ctx.fillStyle = '#16202b';
+  ctx.fillRect(0, 0, W, H);
+
+  drawTerrain();
+
+  for (const c of S.cities) drawCity(c);
+  drawEffects();
+  for (const u of S.units) drawUnit(u);
+
+  if (drag && drag.moved){
+    const x1 = Math.min(drag.sx, drag.x) * TILE;
+    const y1 = Math.min(drag.sy, drag.y) * TILE;
+    const w  = Math.abs(drag.x - drag.sx) * TILE;
+    const h  = Math.abs(drag.y - drag.sy) * TILE;
+    ctx.fillStyle = 'rgba(120,190,255,0.12)';
+    ctx.fillRect(x1, y1, w, h);
+    ctx.strokeStyle = '#8ecbff';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x1 + 0.5, y1 + 0.5, w, h);
+  }
+}
+
+/* =========================================================
+   輸入
+   ========================================================= */
+let drag = null;
+
+function toWorld(e){
+  const r = cv.getBoundingClientRect();
+  return {
+    x: (e.clientX - r.left) / r.width  * COLS,
+    y: (e.clientY - r.top)  / r.height * ROWS
+  };
+}
+
+function handleClick(wx, wy, shift){
+  const sx = Math.floor(wx), sy = Math.floor(wy);
+  if (!inBounds(sx, sy)) return;
+
+  /* 1. 城市（圓形判定） */
+  for (const c of S.cities){
+    const d = Math.hypot(c.x + 0.5 - wx, c.y + 0.5 - wy);
+    if (d < 0.62){
+      if (c.owner === 0){
+        openCityPanel(c.id);
+        sfx('select');
+      } else {
+        const sel = S.units.filter(u => u.faction === 0 && u.selected);
+        if (sel.length){
+          orderSelected(c.x + 0.5, c.y + 0.5);
+        }
+      }
+      return;
+    }
+  }
+
+  /* 2. 玩家士兵 */
+  let nearest = null, nd = 0.85;
+  for (const u of S.units){
+    if (u.faction !== 0) continue;
+    const d = Math.hypot(u.x - wx, u.y - wy);
+    if (d < nd){ nd = d; nearest = u; }
+  }
+
+  if (nearest){
+    if (!shift) for (const u of S.units) if (u.faction === 0) u.selected = false;
+    for (const u of S.units){
+      if (u.faction !== 0) continue;
+      if (Math.hypot(u.x - nearest.x, u.y - nearest.y) <= 1.1) u.selected = true;
+    }
+    sfx('select');
+    return;
+  }
+
+  /* 3. 選取士兵 → 下令移動 */
+  const sel = S.units.filter(u => u.faction === 0 && u.selected);
+  if (sel.length) orderSelected(wx, wy);
+}
+
+function orderSelected(wx, wy){
+  const sel = S.units.filter(u => u.faction === 0 && u.selected);
+  if (!sel.length) return;
+
+  const snap = snapWalkable(wx, wy);
+  const n = sel.length;
+
+  sel.forEach((u, i)=>{
+    let tx = snap.x, ty = snap.y;
+    if (n > 1){
+      const ang = (i / n) * Math.PI * 2;
+      const r = Math.min(0.95, 0.25 + n * 0.045);
+      const ox = Math.cos(ang) * r;
+      const oy = Math.sin(ang) * r;
+      const cx = clamp(snap.x + ox, 0.5, COLS - 0.5);
+      const cy = clamp(snap.y + oy, 0.5, ROWS - 0.5);
+      if (inBounds(Math.floor(cx), Math.floor(cy)) &&
+          isWalkable(S.tiles[Math.floor(cy) * COLS + Math.floor(cx)])){
+        tx = cx; ty = cy;
+      }
+    }
+    setOrder(u, tx, ty);
+  });
+
+  addEffect(snap.x, snap.y, 'order', '#ffffff');
+  sfx('order');
+}
+
+cv.addEventListener('pointerdown', (e)=>{
+  if (!S || S.over || S.paused) return;
+  if (e.button === 2){
+    const p = toWorld(e);
+    orderSelected(p.x, p.y);
+    return;
+  }
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+  const p = toWorld(e);
+  drag = { sx: p.x, sy: p.y, x: p.x, y: p.y, moved: false };
+  try{ cv.setPointerCapture(e.pointerId); }catch(err){}
+});
+
+cv.addEventListener('pointermove', (e)=>{
+  if (!drag) return;
+  const p = toWorld(e);
+  drag.x = p.x; drag.y = p.y;
+  if (Math.hypot(drag.x - drag.sx, drag.y - drag.sy) > 0.3) drag.moved = true;
+});
+
+cv.addEventListener('pointerup', (e)=>{
+  if (!drag) return;
+  const p = toWorld(e);
+  const moved = drag.moved || Math.hypot(p.x - drag.sx, p.y - drag.sy) > 0.3;
+
+  if (moved){
+    const x1 = Math.min(drag.sx, drag.x), x2 = Math.max(drag.sx, drag.x);
+    const y1 = Math.min(drag.sy, drag.y), y2 = Math.max(drag.sy, drag.y);
+
+    if (!e.shiftKey){
+      for (const u of S.units) if (u.faction === 0) u.selected = false;
+    }
+    let count = 0;
+    for (const u of S.units){
+      if (u.faction !== 0) continue;
+      if (u.x >= x1 && u.x <= x2 && u.y >= y1 && u.y <= y2){
+        u.selected = true;
+        count++;
+      }
+    }
+    if (count) sfx('select');
+  } else {
+    handleClick(p.x, p.y, e.shiftKey);
+  }
+  drag = null;
+});
+
+cv.addEventListener('pointercancel', ()=>{ drag = null; });
+cv.addEventListener('contextmenu', (e)=>{ e.preventDefault(); });
+
+window.addEventListener('keydown', (e)=>{
+  if (!S || !S.running || S.over) return;
+  if (e.code === 'Space'){
+    e.preventDefault();
+    togglePause();
+  } else if (e.code === 'KeyA'){
+    selectAllUnits();
+  } else if (e.code === 'Escape'){
+    for (const u of S.units) if (u.faction === 0) u.selected = false;
+  }
+});
+
+function selectAllUnits(){
+  if (!S) return;
+  for (const u of S.units) u.selected = (u.faction === 0);
+  sfx('select');
+}
+
+/* =========================================================
+   城市生產面板
+   ========================================================= */
+const cityPanel = document.getElementById('cityPanel');
+const cpTitle   = document.getElementById('cpTitle');
+const cpGold    = document.getElementById('cpGold');
+const cpMan     = document.getElementById('cpMan');
+const cpHp      = document.getElementById('cpHp');
+const cpProduce = document.getElementById('cpProduce');
+const cpAuto    = document.getElementById('cpAuto');
+
+function openCityPanel(cityId){
+  if (!S) return;
+  const c = S.cities.find(x => x.id === cityId);
+  if (!c || c.owner !== 0) return;
+  S.selectedCityId = cityId;
+  cityPanel.classList.remove('hidden');
+  refreshCityPanel();
+}
+
+function closeCityPanel(){
+  if (S) S.selectedCityId = -1;
+  cityPanel.classList.add('hidden');
+}
+
+function refreshCityPanel(){
+  if (!S || S.selectedCityId < 0){ cityPanel.classList.add('hidden'); return; }
+  const c = S.cities.find(x => x.id === S.selectedCityId);
+  if (!c || c.owner !== 0){ closeCityPanel(); return; }
+
+  cpTitle.textContent = '城市 ' + (c.id + 1) + (c.id === S.capitalId ? '（首都）' : '');
+  cpGold.textContent = Math.floor(S.factions[0].gold);
+  cpMan.textContent  = Math.floor(S.factions[0].manpower);
+  cpHp.textContent   = Math.ceil(c.hp) + ' / ' + c.maxHp;
+
+  const can = S.factions[0].gold >= UNIT.costGold && S.factions[0].manpower >= UNIT.costMan;
+  cpProduce.disabled = !can;
+}
+
+cpProduce.addEventListener('click', ()=>{
+  produce(S.selectedCityId);
+  refreshCityPanel();
+  updateHUD();
+});
+
+cpAuto.addEventListener('change', (e)=>{
+  if (!S) return;
+  S.autoProduce = e.target.checked;
+  S.autoTimer = 0;
+  sfx('select');
+});
+
+document.getElementById('cpClose').addEventListener('click', ()=>{
+  closeCityPanel();
+  sfx('select');
+});
+
+/* =========================================================
+   HUD
+   ========================================================= */
+const el = (id)=> document.getElementById(id);
+const factionBar = el('factionBar');
+const timerBox   = el('timerBox');
+const goldVal    = el('goldVal');
+const manVal     = el('manVal');
+const pauseBtn   = el('pauseBtn');
+const pauseOverlay = el('pauseOverlay');
+
+function buildFactionBar(){
+  factionBar.innerHTML = '';
+  S.factions.forEach((f)=>{
+    const d = document.createElement('div');
+    d.className = 'fchip';
+    d.innerHTML =
+      '<span class="dot" style="background:' + f.color.color + '"></span>' +
+      '<span class="nm" style="color:' + f.color.color + '">' + (f.isPlayer ? '你' : 'AI') + '</span>' +
+      '<span class="fc">城 0</span><span class="fu">兵 0</span>';
+    factionBar.appendChild(d);
+  });
+}
+
+let hudAccum = 0;
+
+function updateHUD(){
+  if (!S) return;
+
+  if (S.limit){
+    const left = Math.max(0, S.limit - S.time);
+    timerBox.textContent = formatTime(left);
+    timerBox.classList.toggle('danger', left <= 15);
+  } else {
+    timerBox.textContent = formatTime(S.time) + ' ↑';
+    timerBox.classList.remove('danger');
+  }
+
+  const cityCounts = new Array(S.factions.length).fill(0);
+  for (const c of S.cities) if (c.owner >= 0) cityCounts[c.owner]++;
+  const unitCounts = new Array(S.factions.length).fill(0);
+  for (const u of S.units) unitCounts[u.faction]++;
+
+  for (let i = 0; i < S.factions.length; i++){
+    const chip = factionBar.children[i];
+    if (!chip) continue;
+    chip.querySelector('.fc').textContent = '城 ' + cityCounts[i];
+    chip.querySelector('.fu').textContent = '兵 ' + unitCounts[i];
+    chip.classList.toggle('dead', cityCounts[i] === 0 && unitCounts[i] === 0);
+  }
+
+  const p = S.factions[0];
+  goldVal.textContent = Math.floor(p.gold);
+  manVal.textContent  = Math.floor(p.manpower);
+
+  refreshCityPanel();
+}
+
+/* =========================================================
+   遊戲流程
+   ========================================================= */
+const screenHome = el('screen-home');
+const screenGame = el('screen-game');
+const summaryEl  = el('summary');
+
+function showScreen(name){
+  screenHome.classList.toggle('hidden', name !== 'home');
+  screenGame.classList.toggle('hidden', name !== 'game');
+  if (name === 'game') setTimeout(fitCanvas, 0);
+}
+
+function fitCanvas(){
+  const stage = el('stage');
+  if (!stage) return;
+  const availW = stage.clientWidth  - 16;
+  const availH = stage.clientHeight - 16;
+  if (availW <= 0 || availH <= 0) return;
+  const scale = Math.min(availW / W, availH / H);
+  cv.style.width  = Math.floor(W * scale) + 'px';
+  cv.style.height = Math.floor(H * scale) + 'px';
+}
+window.addEventListener('resize', fitCanvas);
+
+let currentConfig = null;
+
+function startGame(config){
+  currentConfig = config;
+  summaryEl.classList.add('hidden');
+
+  const mapData = generateMapData(config.map);
+
+  const factions = [];
+  const used = {};
+  for (let i = 0; i < config.map.factions; i++){
+    let color;
+    if (i === 0){
+      color = config.playerColor;
+    } else {
+      color = RAINBOW.find(c => !used[c.id] && c.id !== config.playerColor.id) || RAINBOW[0];
+    }
+    used[color.id] = true;
+    factions.push({
+      id: i,
+      color: color,
+      isPlayer: i === 0,
+      gold: 60,
+      manpower: 50,
+      aiSpawnCd: 1.0 + Math.random() * 0.6
+    });
+  }
+
+  const cities = mapData.cities.map((c, i)=>({
+    id: i,
+    x: c.x,
+    y: c.y,
+    owner: c.owner,
+    hp: CITY.hp,
+    maxHp: CITY.hp,
+    turretCd: 1.2,
+    lastDamage: -99,
+    flash: 0
+  }));
+
+  const owner = new Int8Array(COLS * ROWS);
+  for (let i = 0; i < owner.length; i++) owner[i] = -1;
+
+  S = {
+    config: config,
+    diff: DIFFS[config.diffKey],
+    factions: factions,
+    cities: cities,
+    units: [],
+    tiles: mapData.tiles,
+    owner: owner,
+    effects: [],
+    time: 0,
+    limit: config.mode === 'timed' ? config.timeLimit : 0,
+    mode: config.mode,
+    paused: false,
+    running: true,
+    over: false,
+    autoProduce: false,
+    autoTimer: 0,
+    selectedCityId: -1,
+    capitalId: 0,
+    nextId: 1,
+    stats: { kills: 0, produced: 0, captured: 0, lost: 0 }
+  };
+
+  for (const c of cities){
+    if (c.owner >= 0) claimTerritory(c.x, c.y, 2, c.owner);
+  }
+
+  const cap = cities.find(c => c.owner === 0);
+  S.capitalId = cap ? cap.id : 0;
+  S.selectedCityId = S.capitalId;
+
+  for (const f of factions){
+    const ownCap = cities.find(c => c.owner === f.id);
+    if (ownCap){
+      for (let k = 0; k < 2; k++) spawnUnit(f.id, ownCap);
+    }
+  }
+
+  buildFactionBar();
+  cityPanel.classList.remove('hidden');
+  cpAuto.checked = false;
+  pauseOverlay.classList.add('hidden');
+  pauseBtn.textContent = '暫停';
+  timerBox.classList.remove('danger');
+
+  showScreen('game');
+  fitCanvas();
+  lastFrame = performance.now();
+  hudAccum = 0;
+  updateHUD();
+}
+
+function togglePause(){
+  if (!S || S.over) return;
+  S.paused = !S.paused;
+  pauseOverlay.classList.toggle('hidden', !S.paused);
+  pauseBtn.textContent = S.paused ? '繼續' : '暫停';
+}
+
+const REASON_TEXT = {
+  conquest:  '佔領所有城市，全面勝利！',
+  lost:      '失去所有城市，指揮部陷落。',
+  time_win:  '時間到，你的城市數最多。',
+  time_lose: '時間到，你未能取得優勢。',
+  quit:      '你主動結束了指揮。'
+};
+
+function endGame(reason, won){
+  if (!S || S.over) return;
+  S.over = true;
+  S.running = false;
+  S.paused = false;
+  pauseOverlay.classList.add('hidden');
+  cityPanel.classList.add('hidden');
+
+  sfx(won ? 'win' : 'lose');
+
+  const playerCities = S.cities.filter(c => c.owner === 0).length;
+  const cfg = S.config;
+
+  const title = el('sumTitle');
+  title.textContent = won ? '勝 利' : (reason === 'quit' ? '結 束' : '失 敗');
+  title.className = won ? 'win' : 'lose';
+  el('sumReason').textContent = REASON_TEXT[reason] || '';
+
+  const statRows = [
+    ['地圖', cfg.map.name],
+    ['難度', DIFFS[cfg.diffKey].name],
+    ['模式', cfg.mode === 'timed' ? ('限時 ' + (cfg.timeLimit / 60) + ' 分鐘') : '無盡'],
+    ['用時', formatTime(S.time)],
+    ['佔領城市', playerCities + ' / ' + S.cities.length],
+    ['擊殺數', String(S.stats.kills)],
+    ['生產士兵', String(S.stats.produced)],
+    ['失去城市', String(S.stats.lost)]
+  ];
+
+  el('sumStats').innerHTML = statRows.map(r =>
+    '<div><span>' + r[0] + '</span><b>' + r[1] + '</b></div>'
+  ).join('');
+
+  summaryEl.classList.remove('hidden');
+  updateHUD();
+}
+
+/* =========================================================
+   主循環
+   ========================================================= */
+let lastFrame = performance.now();
+
+function frame(now){
+  requestAnimationFrame(frame);
+
+  let dt = (now - lastFrame) / 1000;
+  lastFrame = now;
+  if (!isFinite(dt) || dt < 0) dt = 0;
+  dt = Math.min(dt, 0.05);
+
+  if (S && S.running && !S.paused && !S.over) update(dt);
+  if (S) render();
+
+  hudAccum += dt;
+  if (hudAccum >= 0.1){
+    hudAccum = 0;
+    if (S) updateHUD();
+  }
+}
+requestAnimationFrame(frame);
+
+/* =========================================================
+   首頁 UI
+   ========================================================= */
+const state = {
+  mode: 'timed',
+  timeLimit: 120,
+  diffKey: 'normal',
+  map: MAPS[0],
+  playerColor: RAINBOW[5]
+};
+
+const modeSeg = el('modeSeg');
+const timeRow = el('timeRow');
+const modeHint = el('modeHint');
+
+modeSeg.addEventListener('click', (e)=>{
+  const b = e.target.closest('button');
+  if (!b) return;
+  state.mode = b.dataset.mode;
+  Array.from(modeSeg.children).forEach(x =>{
+    const on = x === b;
+    x.classList.toggle('on', on);
+    x.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  timeRow.classList.toggle('dim', state.mode !== 'timed');
+  modeHint.textContent = state.mode === 'timed'
+    ? '限時結束時，城市數最多者獲勝。'
+    : '無盡模式：佔領所有城市或全軍覆沒才結束。';
+  sfx('select');
+});
+
+timeRow.addEventListener('click', (e)=>{
+  const b = e.target.closest('button');
+  if (!b) return;
+  state.timeLimit = parseInt(b.dataset.time, 10);
+  Array.from(timeRow.children).forEach(x =>{
+    const on = x === b;
+    x.classList.toggle('on', on);
+    x.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  sfx('select');
+});
+
+const diffSeg = el('diffSeg');
+const diffHint = el('diffHint');
+
+diffSeg.addEventListener('click', (e)=>{
+  const b = e.target.closest('button');
+  if (!b) return;
+  state.diffKey = b.dataset.diff;
+  Array.from(diffSeg.children).forEach(x =>{
+    const on = x === b;
+    x.classList.toggle('on', on);
+    x.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  diffHint.textContent = DIFFS[state.diffKey].desc;
+  sfx('select');
+});
+
+/* 地圖卡片 */
+const mapList = el('mapList');
+const mapPreviewCache = {};
+
+function drawPreview(canvas, data){
+  const c = canvas.getContext('2d');
+  const sx = canvas.width  / COLS;
+  const sy = canvas.height / ROWS;
+  c.imageSmoothingEnabled = false;
+
+  for (let y = 0; y < ROWS; y++){
+    for (let x = 0; x < COLS; x++){
+      const t = data.tiles[y * COLS + x];
+      c.fillStyle = t === T_WATER  ? '#2b5d8f'
+                  : t === T_MOUNT  ? '#62627a'
+                  : t === T_FOREST ? '#2d5335'
+                  : '#426f44';
+      c.fillRect(x * sx, y * sy, Math.ceil(sx), Math.ceil(sy));
+    }
+  }
+  for (const city of data.cities){
+    c.beginPath();
+    c.arc(city.x * sx + sx / 2, city.y * sy + sy / 2, 3.2, 0, Math.PI * 2);
+    c.fillStyle = city.owner === 0 ? '#4f8cff' : '#e6e6f0';
+    c.fill();
+    c.strokeStyle = '#0a1118';
+    c.lineWidth = 1;
+    c.stroke();
+  }
+}
+
+function buildMapList(){
+  mapList.innerHTML = '';
+  MAPS.forEach((m)=>{
+    const card = document.createElement('div');
+    card.className = 'map-card' + (m === state.map ? ' on' : '');
+    card.dataset.id = m.id;
+    card.tabIndex = 0;
+    card.setAttribute('role', 'button');
+    card.setAttribute('aria-label', '選擇地圖：' + m.name);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 176;
+    canvas.height = 110;
+    card.appendChild(canvas);
+
+    const name = document.createElement('div');
+    name.className = 'mn';
+    name.textContent = m.name;
+    card.appendChild(name);
+
+    const desc = document.createElement('div');
+    desc.className = 'md';
+    desc.textContent = m.desc;
+    card.appendChild(desc);
+
+    if (!mapPreviewCache[m.id]) mapPreviewCache[m.id] = generateMapData(m);
+    drawPreview(canvas, mapPreviewCache[m.id]);
+
+    const select = ()=>{
+      state.map = m;
+      Array.from(mapList.children).forEach(x => x.classList.toggle('on', x === card));
+      sfx('select');
+    };
+    card.addEventListener('click', select);
+    card.addEventListener('keydown', (e)=>{
+      if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); select(); }
+    });
+
+    mapList.appendChild(card);
+  });
+}
+
+/* 顏色 */
+const colorList = el('colorList');
+
+function buildColorList(){
+  colorList.innerHTML = '';
+  RAINBOW.forEach((col)=>{
+    const sw = document.createElement('div');
+    sw.className = 'swatch' + (col === state.playerColor ? ' on' : '');
+    sw.style.background = col.color;
+    sw.textContent = col.name;
+    sw.title = col.name + '色陣營';
+    sw.tabIndex = 0;
+    sw.setAttribute('role', 'button');
+    sw.setAttribute('aria-label', '選擇 ' + col.name + ' 色陣營');
+    const select = ()=>{
+      state.playerColor = col;
+      Array.from(colorList.children).forEach(x => x.classList.toggle('on', x === sw));
+      sfx('select');
+    };
+    sw.addEventListener('click', select);
+    sw.addEventListener('keydown', (e)=>{
+      if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); select(); }
+    });
+    colorList.appendChild(sw);
+  });
+}
+
+/* 開始按鈕 */
+el('startBtn').addEventListener('click', ()=>{
+  if (soundOn){
+    try{
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }catch(e){}
+  }
+  startGame({
+    map: state.map,
+    mode: state.mode,
+    timeLimit: state.timeLimit,
+    diffKey: state.diffKey,
+    playerColor: state.playerColor
+  });
+});
+
+/* 遊戲內按鈕 */
+pauseBtn.addEventListener('click', togglePause);
+
+el('soundBtn').addEventListener('click', (e)=>{
+  soundOn = !soundOn;
+  e.currentTarget.classList.toggle('on', soundOn);
+  e.currentTarget.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
+  e.currentTarget.textContent = soundOn ? '音效' : '靜音';
+  if (soundOn) sfx('select');
+});
+
+el('quitBtn').addEventListener('click', ()=>{
+  if (!S || S.over) return;
+  endGame('quit', false);
+});
+
+el('selectAllBtn').addEventListener('click', selectAllUnits);
+
+/* 總結頁按鈕 */
+el('againBtn').addEventListener('click', ()=>{
+  summaryEl.classList.add('hidden');
+  if (currentConfig) startGame(currentConfig);
+});
+
+el('homeBtn').addEventListener('click', ()=>{
+  summaryEl.classList.add('hidden');
+  cityPanel.classList.add('hidden');
+  S = null;
+  showScreen('home');
+  fitCanvas();
+});
+
+/* =========================================================
+   初始化
+   ========================================================= */
+function init(){
+  buildMapList();
+  buildColorList();
+  showScreen('home');
+  fitCanvas();
+}
+init();
+
+})();
+</script>
+</body>
+</html>
